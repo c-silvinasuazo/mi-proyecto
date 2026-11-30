@@ -46,6 +46,9 @@ case "$app" in
   sched-app|login|sched-app-logged-in|sched-app-dark)
     if [ "$platform" = android ]; then default_app=com.sched; else default_app=com.sched.attendeeappbeta; fi
     export MAESTRO_APP_ID="${MAESTRO_APP_ID:-$default_app}" ;;
+  # Sched Count-β, Diego's simulator build (iOS only). It's logged in by hand once; the flows never clear it.
+  sched-count)
+    export MAESTRO_APP_ID="${MAESTRO_APP_ID:-com.sched.checkinbeta}" ;;
 esac
 mkdir -p mobile/results
 maestro=$(command -v maestro || echo "$HOME/.maestro/maestro/bin/maestro")

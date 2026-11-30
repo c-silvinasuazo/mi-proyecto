@@ -1,0 +1,9 @@
+# Opens the QA event ($MAESTRO_EVENT) from the Events list and its Event Check-in Scanner, where attendees are searched.
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: launch.yaml
+- tapOn: ${MAESTRO_EVENT}
+- tapOn: "Event Check-in Scanner"
+- extendedWaitUntil:
+    visible: "Search"
+    timeout: 15000

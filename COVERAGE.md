@@ -56,6 +56,9 @@ Status: ✅ automated · 🟡 placeholder (`test.fixme`, to record) · 👤 stay
 | APP-16 / REG-123: no "Download the Sched app" banner on the schedule, a session or an attendee's profile | mobile/sched-app (Maestro) | ✅ iOS and Android. Needs a public attendee on the QA event, which it doesn't have yet (2026-11-25): fails until one is added (mobile/README.md). |
 | APP-15 / REG-122: in dark mode the schedule, a session and the attendee list show their content | mobile/sched-app-dark (Maestro) | ✅ iOS and Android, with screenshots for the visual check (Android 1.63.1 turns dark and reads well; Sched Dev 2.16.2 on iOS stays light, so dark mode isn't really exercised there). Needs a public attendee on the QA event, which it doesn't have yet (2026-11-25): fails until one is added (mobile/README.md). |
 | REG-225 (ENG-2172): the event's speaker list in the app keeps the web's order (featured first, then by last name) | mobile/sched-app (Maestro) | ✅ iOS and Android |
+| SC-01: Sched Count opens and stays open | mobile/sched-count (Maestro) | ✅ iOS, Sched Count-β 1.8.3 simulator build (the icon and launch screen stay a visual check) |
+| SC-02: logged in as the organizer, Sched Count lists the events where the account is Admin or Check-In Manager | mobile/sched-count (Maestro) | ✅ iOS (the login itself is done by hand once) |
+| SC-04 (ENG-754): opening the QA event leads to its scanner; the attendee search finds an attendee to check in | mobile/sched-count (Maestro) | ✅ iOS |
 | ENG-2884 / TC-F4-12: Schedmin saves and clears the VAT rate and merchant tax IDs, other taxes untouched | eph/eng-2884-vat | ✅ (payments event, master eph) |
 | ENG-2884 / TC-F4-21: Schedmin rejects a rate ID without txr_ and a tax ID without txi_, and says why | eph/eng-2884-vat | ✅ |
 | ENG-2884 / TC-F4-13: with only the rate ID there's no VAT notice and no VAT; with both IDs the order is taxed | eph/eng-2884-vat | ✅ |
@@ -130,7 +133,7 @@ Open bugs kept as checks (expected to fail until fixed): ENG-241, ENG-87, ENG-20
 | REG-009, REG-010, TC-F1-09, TC-F3-04/05 (Google and Microsoft SSO) | Third-party login; doesn't work on eph |
 | ENG-2267 (the CFP form title is left-aligned on iOS) | Only shows in real iOS Safari: Playwright's WebKit at iPhone size centers the title, as Android does (checked on eph, 2026-11-16) |
 | REG-011, REG-015, REG-121, REG-217, REG-218, REG-219, ENG-2228, ENG-2253, APP-03 to APP-06, APP-08, APP-11, APP-12, APP-14, APP-17, APP-18 | Native apps (Sched); phase 1 (APP-01, 02, 07, 09, 10), APP-13, APP-15, APP-16 and REG-225 run with Maestro above, the rest is phase 2 or stays manual (mobile/README.md) |
-| REG-114, REG-115, REG-116, SC-01 to SC-12 | Sched Count app and camera (to automate with Maestro, see mobile/README.md: Diego's β 1.8.3 simulator build works since 2026-11-27, flows still to write; the Android equivalents on the web Check-In App are automated above) |
+| REG-114, REG-115, REG-116, SC-03, SC-05 to SC-12 | Sched Count app and camera (SC-01, 02 and 04 run with Maestro above; SC-03 needs a second account's login; the rest checks attendees in or uses the camera, see mobile/README.md; the Android equivalents on the web Check-In App are automated above) |
 | REG-119 | Push needs an event with its own app |
 | REG-201, REG-110, ENG-1328 email part, reminders (TC-F9-04) | Email delivery |
 | REG-016 | Covered by the existing screenshot tests in eph |

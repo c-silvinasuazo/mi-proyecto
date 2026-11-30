@@ -1,6 +1,6 @@
 import { test, Page, Browser } from '@playwright/test';
 import { solidPng } from './people';
-import { eventFirstDay } from './sessions';
+import { eventClock, eventDates, eventFirstDay } from './sessions';
 
 // Checks for what some cases need on the eph event and don't have yet. A test that needs one calls it first: while the
 // precondition is missing it skips with the reason (shown in the report); once it's met, the test fails with "steps
@@ -14,25 +14,109 @@ export async function requirePdHours(page: Page) {
 
 export async function requireRegistration(page: Page) {
   await page.goto('/editor/registration');
-  const notSetUp = await page.getByText('Set Up Registration').count();
-  // On demofriends the setup wizard runs but registration doesn't stay on (tried 2026-11-10): the plan doesn't include
-  // it (the case notes say the Registration menu shows on Boost, not on the legacy Engage plan).
-  test.skip(notSetUp > 0, 'Registration is not set up on this event, and its setup doesn\'t stick on this plan (needs a plan with registration, such as Boost)');
+  // The setup wizard alone doesn't turn registration on: it needs an intro text, then the "Enable Sched Registration"
+  // switch, which only shows once the form is set up. demofriends has neither (its plan is changed in Schedmin, which
+  // would change other cases too). The empty-state page stays in the DOM, hidden, so check the switch, not that text.
+  const on = await page.locator('#enable-registration').isChecked().catch(() => false);
+  test.skip(!on, 'Registration is not on for this event: give the registration form an intro text and turn on "Enable Sched Registration"');
 }
 
-// Ticket sales (F4) need registration with paid tickets and Stripe in test mode connected to the event. On eph neither
-// is set up yet: Registration -> Payments sends you back to the editor while registration is off. Requested in ENG-2832.
+// Session capacity and the waitlist (F6) and secret sessions (F9) run on an eph event of their own on Ultra,
+// EPH_CAPACITY_URL: on demofriends' plan a session's capacity isn't enforced and secret sessions are locked, and on the
+// payments event attendees need a ticket before they can join a session. A spec that uses it calls
+// test.use(capacityEvent). Setup is manual (see .env.example): Ultra in Schedmin, the waitlist on, a People Tag
+// "QA enroll"; registration stays off.
+const capacityUrl = process.env.EPH_CAPACITY_URL;
+export const capacityEvent = capacityUrl ? { baseURL: capacityUrl, storageState: '.auth/eph-capacity.json' } : {};
+
+// The registration form cases (F6) run on an eph event of their own, EPH_REGISTRATION_URL, set up as .env.example says:
+// registration on, a free ticket and the QA form questions. A spec that uses it calls test.use(registrationEvent).
+const registrationUrl = process.env.EPH_REGISTRATION_URL;
+export const registrationEvent = registrationUrl ? { baseURL: registrationUrl, storageState: '.auth/eph-registration.json' } : {};
+
+export async function requireRegistrationEvent(page: Page) {
+  test.skip(!registrationUrl, 'Needs an eph event with the QA registration form: set EPH_REGISTRATION_URL (see .env.example)');
+  requireAccount('ATTENDEE');
+  await requireRegistration(page);
+}
+
+// PD Hours runs on an eph event of its own, EPH_PD_URL, with PD Hours set up once (see .env.example): setting it up
+// can't be undone and locks once the event starts, so the shared events stay without it. A spec that uses it calls
+// test.use(pdEvent).
+const pdUrl = process.env.EPH_PD_URL;
+export const pdEvent = pdUrl ? { baseURL: pdUrl, storageState: '.auth/eph-pd.json' } : {};
+
+export async function requirePdEvent(page: Page) {
+  test.skip(!pdUrl, 'Needs an eph event with PD Hours set up: set EPH_PD_URL (see .env.example)');
+  await requirePdHours(page);
+  await page.goto('/editor/ce-compliance/sessions/');
+  const setUp = await page.getByText('Set session eligibility and credit values').count();
+  test.skip(setUp === 0, 'PD Hours is on but not set up on the PD event: set it up once (Session-Level Credit, check-in required)');
+}
+
+// Session check-in windows and event and session feedback only open while the event is running, so those cases run on
+// an eph event of their own, EPH_LIVE_URL, whose dates include today: demofriends ran on January 31, 2018 only, and an
+// event's dates can't be changed once it has ended. Before its end date passes, move it forward (Settings -> Event
+// Details -> Edit). Setup (see .env.example): Ultra in Schedmin, self check-in and both feedback forms on. A spec that
+// uses it calls test.use(liveEvent).
+const liveUrl = process.env.EPH_LIVE_URL;
+export const liveEvent = liveUrl ? { baseURL: liveUrl, storageState: '.auth/eph-live.json' } : {};
+
+export async function requireLiveEvent(page: Page) {
+  test.skip(!liveUrl, 'Needs an eph event running today: set EPH_LIVE_URL (see .env.example)');
+  requireAccount('ATTENDEE');
+  await requireEventRunningToday(page);
+}
+
+export async function requireCapacityEvent(page: Page) {
+  test.skip(!capacityUrl, 'Needs an eph event with session capacity and the waitlist on: set EPH_CAPACITY_URL (see .env.example)');
+  requireAccount('ATTENDEE');
+  requireAccount('SPEAKER');
+  await page.goto('/editor/settings');
+  test.skip(!(await page.locator('#enable_waitlist').isChecked()), 'The waitlist is off on the capacity event (Settings -> Waitlist Settings -> Enable waitlist, then Save)');
+}
+
+// Ticket sales (F4, and ENG-2884's checkout cases) run on an eph event of their own, EPH_PAYMENTS_URL: demofriends
+// can't sell tickets. A spec that uses it calls test.use(paymentsEvent). Setting the event up is manual: create it in
+// the Dashboard, put it on Boost in Schedmin, give the registration form an intro text and turn on "Enable Sched
+// Registration", connect Stripe in test mode (Registration -> Payments; typing an existing Stripe account's email in the
+// onboarding's first step lets you pick the country, and the onboarding ends on sched.com, so open
+// /editor/registration/stripe-connected-account?onboard_result=return on the event to activate it), then pick the
+// currency and add the paid tickets.
+const paymentsUrl = process.env.EPH_PAYMENTS_URL;
+export const paymentsEvent = paymentsUrl ? { baseURL: paymentsUrl, storageState: '.auth/eph-payments.json' } : {};
+
+// Skips with what's missing on the payments event, in setup order. Once all of it is there, the case fails with
+// "steps not recorded yet" so it gets recorded.
 export async function requireTicketPayments(page: Page) {
+  test.skip(!paymentsUrl, 'Needs an eph event that can sell tickets: set EPH_PAYMENTS_URL (see .env.example)');
   await page.goto('/editor/registration/payments');
   const onPayments = new URL(page.url()).pathname.startsWith('/editor/registration/payments');
-  test.skip(!onPayments, 'Ticket payments aren\'t available on eph: registration isn\'t set up, so Registration -> Payments opens the editor instead (Stripe test mode requested in ENG-2832)');
-  const stripe = await page.getByText(/stripe/i).count();
-  test.skip(stripe === 0, 'No Stripe account is connected to this event\'s payments (Stripe test mode requested in ENG-2832)');
+  test.skip(!onPayments, 'Registration -> Payments opens the editor instead: the payments event has no registration');
+  const connected = await page.getByText('Stripe account is connected').count();
+  test.skip(connected === 0, 'Stripe isn\'t connected to the payments event, or its onboarding didn\'t finish (Registration -> Payments)');
+  await page.goto('/editor/registration/tickets');
+  const registrationOff = await page.getByText(/Enable Registration\s+to sell tickets/).count();
+  // The setup wizard alone leaves registration off: it needs an intro text, then the "Enable Sched Registration" switch.
+  test.skip(registrationOff > 0, 'Registration isn\'t on for the payments event ("Enable Registration to sell tickets"): give the registration form an intro text and turn on "Enable Sched Registration"');
+}
+
+// Stripe test payments don't complete the order on eph (blocker #17 in ENG-2832): the buyer stays under Incomplete
+// Registrations and Registrants stays empty. Cases that need a completed purchase skip until then; once a test purchase
+// completes on the payments event, set EPH_PURCHASES_COMPLETE=1 and they fail with "steps not recorded yet".
+export function requireCompletedPurchases() {
+  test.skip(!process.env.EPH_PURCHASES_COMPLETE, 'Needs a completed purchase: Stripe test payments don\'t complete the order on eph (blocker #17 in ENG-2832); set EPH_PURCHASES_COMPLETE=1 once they do');
+}
+
+// A second eph event that sells with Stripe, with a different VAT rate from the payments event (TC-F4-18).
+export function requireSecondPaymentsEvent() {
+  test.skip(!process.env.EPH_PAYMENTS2_URL, 'Needs a second eph event with Stripe and a different VAT rate: set EPH_PAYMENTS2_URL (see .env.example)');
 }
 
 export async function requireSecretSessions(page: Page) {
   await page.goto('/editor/schedule');
-  await page.getByRole('button', { name: 'Add New' }).click();
+  // "Add New", or "Add Sessions" while the event has no sessions.
+  await page.locator('button[data-rel="#add"]:visible').first().click();
   const disabled = await page.locator('#session-add-tab').getByRole('switch', { name: 'Secret session' }).isDisabled();
   test.skip(disabled, 'Secret sessions are disabled on this event\'s plan ("Upgrade to unlock"; needs Ultra)');
 }
@@ -46,16 +130,15 @@ export async function requireSponsorLevelEditing(page: Page) {
 export async function requireEventFeedback(page: Page) {
   await page.goto('/');
   const button = await page.getByText(/provide feedback/i).count();
-  // Session and event feedback are both enabled on demofriends, yet nothing shows to the admin, and on 2026-11-10 the
-  // attendee account (demofriendssimple) saw no feedback button either, on the schedule, My Schedule or Info.
-  test.skip(button === 0, 'No feedback button on this event\'s public site, for the admin or the attendee (feedback is enabled in Settings)');
+  // The button only shows while the event's feedback window is open, from its start day on (2026-11-27: it showed on
+  // the live event, never on demofriends, which ended in 2018).
+  test.skip(button === 0, 'No feedback button on this event\'s public site: turn event feedback on (Feedback Forms) and check the event is running');
 }
 
 export async function requireEventRunningToday(page: Page) {
-  await page.goto('/editor/settings');
-  const dates = (await page.locator('body').innerText()).match(/(\w+ \d+, \d{4}) to (\w+ \d+, \d{4})/);
-  const end = dates ? new Date(dates[2]) : new Date(0);
-  test.skip(end.getTime() < Date.now() - 24 * 3600 * 1000, `The event's dates (${dates?.[0] ?? 'unknown'}) don't include today; sessions outside them don't show`);
+  const { first, last } = await eventDates(page);
+  const { day } = await eventClock(page);
+  test.skip(day < first || day > last, `The event's dates (${first} to ${last}) don't include today (${day}); move them in Settings -> Event Details`);
 }
 
 export function requireAccount(role: 'SPEAKER' | 'ATTENDEE') {
@@ -141,6 +224,11 @@ export async function ephMakesPdfs(page: Page) {
   }
   if (!pdfs) test.info().annotations.push({ type: 'skipped step', description: 'The PDF: eph blocker #2 in ENG-2832 (PDFs aren\'t generated)' });
   return pdfs;
+}
+
+// Runs a step that ends in a PDF only while eph generates PDFs; otherwise ephMakesPdfs notes the skipped step.
+export async function whenEphMakesPdfs(page: Page, step: () => Promise<void>) {
+  if (await ephMakesPdfs(page)) await step();
 }
 
 // Spreadsheet exports come back empty on eph (blocker #3 in ENG-2832). Tries the attendee export and skips while it's

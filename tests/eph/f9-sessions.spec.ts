@@ -1,11 +1,33 @@
 import { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import * as fs from 'fs';
-import { logInToEph, retryRequest, runId } from '../helpers';
+import { logInToEph, requireEnv, retryRequest, runId } from '../helpers';
 import { writeXlsx } from '../xlsx';
-import { expectImageLoads, solidPng } from './people';
+import { attendeeId, expectImageLoads, joinedAs, setPeopleTag, solidPng } from './people';
 import { addDescription, createSession, editDescription, eventFirstDay, nextDay, openAddSession, openEditSession, pickTime, publishNewSession } from './sessions';
-import { ephGap, ephMakesPdfs, openBug, requireAccount, requireFileUploads, requireImportQueueWorking, requireSecretSessions, stepsNotRecordedYet } from './preconditions';
+import { capacityEvent, ephGap, openBug, requireAccount, requireFileUploads, requireImportQueueWorking, requireSecretSessions, whenEphMakesPdfs } from './preconditions';
+
+// The name a download goes by: its Content-Disposition header and its URL.
+function downloadName(response: { headers(): Record<string, string>; url(): string }) {
+  return `${response.headers()['content-disposition'] ?? ''} ${response.url()}`;
+}
+
+// The description a session form sent, from the form data publishNewSession returns.
+function sentDescription(formData: string) {
+  return formData.match(/name="data\[description\]"\r\n\r\n([\s\S]*?)\r\n------/)?.[1] ?? '';
+}
+
+// The status of the editor's session import job for a file ("Queued", "Completed", ...), or "not listed".
+async function importJobStatus(page: Page, filename: string) {
+  const jobs = (await (await page.request.post('/editor/schedule', { form: { what: 'getImportJobs' } })).json()).results ?? {};
+  return (Object.values(jobs) as { filename: string; status: string }[]).find((job) => job.filename === filename)?.status ?? 'not listed';
+}
+
+// Notes a PHP warning the server printed before a response's JSON, so the report shows it without failing the check.
+function noteServerNotice(responseText: string, type: string) {
+  const notice = responseText.replace(/<[^>]+>/g, ' ').match(/Warning[^{]*/)?.[0];
+  if (notice) test.info().annotations.push({ type, description: notice.trim() });
+}
 
 // F9 session editor. Cases still marked fixme are placeholders until they're recorded (see README: Recording a flow).
 
@@ -136,7 +158,7 @@ test.describe('F9 session editor', () => {
     const response = await page.request.get((await file.getAttribute('href'))!);
     const bytes = await response.body();
     expect(bytes.subarray(0, 5).toString(), 'The file is not a PDF').toBe('%PDF-');
-    const name = `${response.headers()['content-disposition'] ?? ''} ${response.url()}`;
+    const name = downloadName(response);
     expect(name, 'The file does not download as .pdf').toMatch(/\.pdf/i);
     expect(name, 'The file downloads as zip or bin').not.toMatch(/\.(zip|bin)\b/i);
   });
@@ -171,7 +193,7 @@ test.describe('F9 session editor', () => {
       el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
     }, { html, visible });
     await expect(addDescription(page)).toContainText(last);
-    const sent = (await publishNewSession(page)).match(/name="data\[description\]"\r\n\r\n([\s\S]*?)\r\n------/)?.[1] ?? '';
+    const sent = sentDescription(await publishNewSession(page));
     expect(sent.length, 'The description sent should still be over 8,192 characters of markup').toBeGreaterThan(8192);
 
     const id = await openEditSession(page, title);
@@ -219,11 +241,7 @@ test.describe('F9 session editor', () => {
     await page.locator('#add-session-import-finish').click();
 
     // The import is queued; wait for the job to finish.
-    const jobStatus = async () => {
-      const jobs = (await (await page.request.post('/editor/schedule', { form: { what: 'getImportJobs' } })).json()).results ?? {};
-      return (Object.values(jobs) as { filename: string; status: string }[]).find((job) => job.filename === `qa-import-${run}.xlsx`)?.status ?? 'not listed';
-    };
-    await expect.poll(jobStatus, { message: 'The import job never finished (on eph 2026-11-10 jobs stay Queued: the job queue isn\'t processing)', timeout: 150_000, intervals: [5_000, 10_000] }).not.toMatch(/queued|processing/i);
+    await expect.poll(() => importJobStatus(page, `qa-import-${run}.xlsx`), { message: 'The import job never finished (on eph 2026-11-10 jobs stay Queued: the job queue isn\'t processing)', timeout: 150_000, intervals: [5_000, 10_000] }).not.toMatch(/queued|processing/i);
 
     for (const session of sessions) {
       await page.goto('/editor/schedule');
@@ -327,18 +345,11 @@ test.describe('F9 session editor', () => {
     await expect(session, 'A page opened before the freeze took the frozen session off My Schedule').toHaveClass(/\bsub\b/);
   });
 
-  // REG-104 / REG-211 / TC-F9-04
-  test('REG-104 / REG-211 / TC-F9-04: private session hidden from non-invited attendees; Enroll by People Tag works (needs Ultra)', async ({ page }) => {
-    await requireSecretSessions(page);
-    requireAccount('ATTENDEE');
-    stepsNotRecordedYet();
-  });
   // REG-107
   // REG-107 (ENG-934, ENG-105): Reports -> Event Schedule (PDF) is /print with a "Download PDF" link; Reports ->
   // Attendee Schedules (PDF) lists attendees with a session and a "Download" link each. The PDFs' text is compressed,
   // so "contains data" is checked on the page each PDF is made from, plus a real, non-trivial PDF download.
   test('REG-107: event and attendee schedule PDFs contain data', async ({ page }) => {
-    const pdfs = await ephMakesPdfs(page);
     const title = `QA F9 print ${runId()}`;
     await createSession(page, title);
 
@@ -354,13 +365,13 @@ test.describe('F9 session editor', () => {
     await test.step('event schedule', async () => {
       await page.goto('/print');
       await expect(page.getByText(title), 'The printable event schedule does not list the session').toBeVisible();
-      if (pdfs) await expectPdf(page.getByRole('link', { name: /download pdf/i }), 'The event schedule');
+      await whenEphMakesPdfs(page, () => expectPdf(page.getByRole('link', { name: /download pdf/i }), 'The event schedule'));
     });
     await test.step('attendee schedules', async () => {
       await page.goto('/editor/exports/attendee-schedule-export');
       const download = page.getByRole('link', { name: 'Download', exact: true });
       await expect(download.first(), 'No attendee has a schedule to export').toBeVisible();
-      if (pdfs) await expectPdf(download.first(), 'An attendee schedule');
+      await whenEphMakesPdfs(page, () => expectPdf(download.first(), 'An attendee schedule'));
     });
   });
   // REG-127
@@ -402,9 +413,7 @@ test.describe('F9 session editor', () => {
     await page.locator('.avatar-dropzone:visible').first().click();
     const uploaded = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/editor/people'));
     await (await chooser).setFiles({ name: 'qa-sponsor.png', mimeType: 'image/png', buffer: solidPng(30, 100, 160) });
-    const upload = await (await uploaded).text();
-    const notice = upload.replace(/<[^>]+>/g, ' ').match(/Warning[^{]*/)?.[0];
-    if (notice) test.info().annotations.push({ type: 'server notice on photo upload', description: notice.trim() });
+    noteServerNotice(await (await uploaded).text(), 'server notice on photo upload');
     const accept = page.getByRole('button', { name: 'Accept' });
     await accept.click();
     await expect(accept, 'Accept did not close the crop step').toBeHidden();
@@ -448,5 +457,60 @@ test.describe('F9 session editor', () => {
     // The type field keeps the stored types as the select's chosen options (a split type shows as two).
     const types = () => page.locator('#edit-event-type').evaluate((e) => [...(e as HTMLSelectElement).selectedOptions].map((o) => o.text));
     await expect.poll(types, { message: 'The session type was split or changed' }).toEqual([type]);
+  });
+});
+
+// Secret sessions are an Ultra feature: they run on the capacity event (EPH_CAPACITY_URL), which is on Ultra.
+test.describe('F9 secret sessions (needs the eph capacity event, on Ultra)', () => {
+  test.use(capacityEvent);
+
+  // REG-104 (ENG-2166, ENG-1735, ENG-460, ENG-2117): a secret session doesn't appear in the public schedule for a
+  // logged-in attendee who isn't enrolled, nor for a logged-out visitor; the admin sees it with its SECRET label. The
+  // reminder emails stay manual (no email on eph).
+  test('REG-104: a secret session is hidden from the public schedule; the admin sees its SECRET label', async ({ page, newPage, baseURL }) => {
+    await requireSecretSessions(page);
+    requireAccount('ATTENDEE');
+    const title = `QA secret ${runId()}`;
+    const id = await createSession(page, title, { secret: true });
+    await page.goto(`/event/${id}`);
+    await expect(page.getByText('SECRET', { exact: true }).first(), 'The admin should see the session marked SECRET').toBeVisible();
+    await page.goto('/list/simple');
+    await expect(page.getByText(title).first(), 'The admin should see the secret session in the schedule').toBeVisible();
+
+    const attendee = await newPage({ baseURL, storageState: { cookies: [], origins: [] } });
+    await logInToEph(attendee, 'EPH_ATTENDEE', baseURL);
+    const visitor = await newPage({ baseURL, storageState: { cookies: [], origins: [] } });
+    for (const [who, other] of [['A logged-in attendee who isn\'t enrolled', attendee], ['A logged-out visitor', visitor]] as const) {
+      await other.goto('/list/simple');
+      await expect(other.getByText(title), `${who} should not see the secret session in the schedule`).toHaveCount(0);
+    }
+  });
+
+  // REG-211 / TC-F9-04 (ENG-536): Sessions -> Bulk Actions -> Enroll by People Tag enrolls the attendees with that tag in
+  // a secret session: the tagged attendee sees it in the schedule, the speaker (not tagged) doesn't. Needs the People
+  // Tag "QA enroll" (Settings -> People Tags). The tag is taken off the attendee after the test. The speaker PDF and
+  // the reminder emails stay manual.
+  test('REG-211 / TC-F9-04: Enroll by People Tag enrolls the tagged attendee in a secret session', async ({ page, newPage, baseURL }) => {
+    test.slow();
+    await requireSecretSessions(page);
+    requireAccount('ATTENDEE');
+    requireAccount('SPEAKER');
+    const attendee = await joinedAs(newPage, baseURL!, 'EPH_ATTENDEE');
+    const speaker = await joinedAs(newPage, baseURL!, 'EPH_SPEAKER');
+    const title = `QA secret enroll ${runId()}`;
+    const id = await createSession(page, title, { secret: true });
+    const userId = (await attendeeId(page, requireEnv('EPH_ATTENDEE_USERNAME')))!;
+    const tag = await setPeopleTag(page, userId, 'QA enroll', true);
+    try {
+      // The request Enroll by People Tag's Update button sends (after its "Are you sure" prompt).
+      const enrolled = await page.request.post('/editor/schedule', { form: { what: 'enrollTaggedMulti', 'data[sessionIds]': id, 'data[assign][]': tag } });
+      expect(enrolled.ok(), 'Enroll by People Tag failed').toBe(true);
+      await attendee.goto('/list/simple');
+      await expect(attendee.getByText(title).first(), 'The tagged attendee should see the secret session they were enrolled in').toBeVisible();
+      await speaker.goto('/list/simple');
+      await expect(speaker.getByText(title), 'An attendee without the tag should not see the secret session').toHaveCount(0);
+    } finally {
+      await setPeopleTag(page, userId, 'QA enroll', false);
+    }
   });
 });

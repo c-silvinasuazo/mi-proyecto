@@ -1,7 +1,7 @@
 import { BrowserContextOptions, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import { runId } from '../helpers';
-import { paymentsEvent, requireTicketPayments, stepsNotRecordedYet } from './preconditions';
+import { paymentsEvent, requireCompletedPurchases, requireSecondPaymentsEvent, requireTicketPayments, stepsNotRecordedYet } from './preconditions';
 import { SalesTaxForm, requireSchedmin, schedminUrl } from './pages/schedmin';
 import { TicketCheckout, setCurrency, setFeeAbsorbed, taxLine } from './pages/ticket-checkout';
 
@@ -213,30 +213,35 @@ test.describe('ENG-2884 VAT at checkout (needs the eph payments event)', () => {
   // TC-F4-18
   test('TC-F4-18 / ENG-2884: two events with different rates each charge their own rate', async ({ page }) => {
     await requireTicketPayments(page);
+    requireSecondPaymentsEvent();
     stepsNotRecordedYet();
   });
 
   // TC-F4-19
   test('TC-F4-19 / ENG-2884: orders created before the IDs were saved keep their amount', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
   // TC-F4-20 (M14)
+  // eslint-disable-next-line playwright/expect-expect -- listed so the report shows the case and why it's manual
   test('TC-F4-20 / ENG-2884: CA GST, UK VAT, AU GST and US state tax behave as before', async ({ page }) => {
     await requireTicketPayments(page);
-    stepsNotRecordedYet();
+    test.fixme(true, 'Needs CA, UK, AU and US tax rates in the payments event\'s Stripe account, which needs its Stripe login');
   });
 
   // TC-F4-23 (M11). The expected result isn't defined in the ticket yet.
+  // eslint-disable-next-line playwright/expect-expect -- listed so the report shows the case and why it's manual
   test('TC-F4-23 / ENG-2884: checkout with a wrong or archived rate ID doesn\'t charge a wrong amount', async ({ page }) => {
     await requireTicketPayments(page);
-    stepsNotRecordedYet();
+    test.fixme(true, 'ENG-2884 doesn\'t define the expected result yet (exploratory case M11)');
   });
 
   // TC-F4-24: in the ticket's scope, without an acceptance criterion yet.
   test('TC-F4-24 / ENG-2884: an invoice shows the VAT line and the organizer\'s VAT number', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 

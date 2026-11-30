@@ -160,9 +160,12 @@ export async function expectImageLoads(page: Page, src: string) {
 
 // Logs one of the optional accounts (EPH_ATTENDEE, EPH_SPEAKER) in to the event at baseURL in a browser of its own, and
 // joins the event if the account hasn't yet (an account has to join before it can build a schedule). Returns the page.
-export async function joinedAs(newPage: (options?: BrowserContextOptions) => Promise<Page>, baseURL: string, prefix: 'EPH_ATTENDEE' | 'EPH_SPEAKER') {
-  const page = await newPage({ baseURL, storageState: { cookies: [], origins: [] } });
+// Options go to its browser (a timezoneId, say).
+export async function joinedAs(newPage: (options?: BrowserContextOptions) => Promise<Page>, baseURL: string, prefix: 'EPH_ATTENDEE' | 'EPH_SPEAKER', options: BrowserContextOptions = {}) {
+  const page = await newPage({ ...options, baseURL, storageState: { cookies: [], origins: [] } });
   await logInToEph(page, prefix, baseURL);
+  // The Join Event prompt shows on the event site, not on the page the login lands on.
+  await page.goto('/');
   const join = page.getByRole('button', { name: 'Join Event' }).or(page.getByRole('link', { name: 'Join Event' }));
   if (await join.count()) {
     await join.first().click();

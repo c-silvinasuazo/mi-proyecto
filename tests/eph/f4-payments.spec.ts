@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { paymentsEvent, requireTicketPayments, stepsNotRecordedYet } from './preconditions';
+import { paymentsEvent, requireCompletedPurchases, requireTicketPayments, stepsNotRecordedYet } from './preconditions';
 import { TicketCheckout } from './pages/ticket-checkout';
 import { runId } from '../helpers';
 
@@ -105,24 +105,28 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   // REG-001 / TC-F4-01
   test('REG-001 / TC-F4-01: buying a paid ticket completes; email names the ticket', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
   // REG-002 / REG-003 / TC-F4-02
   test('REG-002 / REG-003 / TC-F4-02: Manage Tickets opens; a guest can transfer a ticket', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
   // REG-017 / TC-F4-08 / ENG-2281
   test('REG-017 / TC-F4-08 / ENG-2281: guest checkout gives no access to an email\'s tickets before payment', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
   // TC-F4-09
   test('TC-F4-09: Manage Tickets link type depends on the buyer\'s email (token or login)', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
@@ -172,6 +176,7 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   // REG-006 / TC-F4-06
   test('REG-006 / TC-F4-06: an invoice buyer shows under Guest Buyers with the ticket', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
@@ -260,12 +265,14 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   // REG-203 / REG-205
   test('REG-203 / REG-205: deleted tickets are hidden; the purchased ticket appears in the profile', async ({ page }) => {
     await requireTicketPayments(page);
+    requireCompletedPurchases();
     stepsNotRecordedYet();
   });
 
   // TC-F4-07
+  // eslint-disable-next-line playwright/expect-expect -- listed so the report shows the case and why it's manual
   test('TC-F4-07: a declined test card shows a clear error and creates no order', async ({ page }) => {
     await requireTicketPayments(page);
-    stepsNotRecordedYet();
+    test.fixme(true, 'Paying goes through Stripe Checkout, which loads an invisible hCaptcha: still manual');
   });
 });

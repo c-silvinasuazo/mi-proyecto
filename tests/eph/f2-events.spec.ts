@@ -83,7 +83,7 @@ test.describe('F2 events', () => {
 
   // REG-014 / TC-F2-03 (ENG-2022, ENG-271, ENG-2240): duplicating the payments event (which sells with Sched Ticketing,
   // the case ENG-2022 was reported for) with every option checked gives a copy that isn't switched to Eventbrite, keeps
-  // the registration form and shows the current Settings sections. It sends the request the Dashboard's Duplicate
+  // the registration form with Sched registration still on, and shows the current Settings sections. It sends the request the Dashboard's Duplicate
   // Event dialog sends. Each run creates an event on eph that can't be deleted, so it's opt-in (see TC-F2-01).
   test('REG-014 / ENG-271: duplicating keeps registration off Eventbrite and shows current Settings labels', async ({ page, baseURL }) => {
     requireEventCreationAllowed();
@@ -104,6 +104,8 @@ test.describe('F2 events', () => {
     expect(await page.content(), 'The copy should not be switched to Eventbrite registration (ENG-2022)').toContain('"privacy_eventbrite":"false"');
     await page.goto(`${copy}/editor/registration`);
     await expect(page.getByRole('button', { name: 'Customize Form' }), 'The copy should keep the registration form (ENG-2240)').toBeVisible();
+    // Copies made before Marko's ENG-2022 fix (eph, 2026-11-25) had "Enable Sched Registration" off.
+    await expect(page.locator('#enable-registration'), 'The copy should keep Sched registration on (ENG-2022)').toBeChecked();
     await page.goto(`${copy}/editor/settings`);
     for (const section of ['Session Visibility', 'Waitlist Settings']) {
       await expect(page.getByText(section).first(), `The copy's Settings should show "${section}" (ENG-271)`).toBeVisible();

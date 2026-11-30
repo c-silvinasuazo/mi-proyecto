@@ -37,6 +37,34 @@ export async function eventFirstDay(page: Page) {
   return (await eventDates(page)).first;
 }
 
+// The event's time zone (Settings -> Time Zone), read once per run and event. Session times are in it.
+const timeZones = new Map<string, string>();
+export async function eventTimeZone(page: Page) {
+  const response = await page.request.get('/editor/settings');
+  const host = new URL(response.url()).host;
+  if (!timeZones.has(host)) {
+    const html = await response.text();
+    const zone = html.slice(html.indexOf('id="timezone"')).match(/<option value="([^"]+)" selected="selected">/);
+    expect(zone, 'Could not read the event\'s time zone in Settings').toBeTruthy();
+    timeZones.set(host, zone![1]);
+  }
+  return timeZones.get(host)!;
+}
+
+// The event's local day (YYYY-MM-DD) and time (HH:MM), `minutes` from now, for sessions placed around the current time.
+export async function eventClock(page: Page, minutes = 0) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: await eventTimeZone(page), year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(Date.now() + minutes * 60_000)).map((part) => [part.type, part.value]));
+  return { day: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+// The event time zone's current UTC offset, as ISO dates end with it ("+01:00").
+export async function eventUtcOffset(page: Page) {
+  const name = new Intl.DateTimeFormat('en-US', { timeZone: await eventTimeZone(page), timeZoneName: 'longOffset' }).formatToParts(new Date()).find((part) => part.type === 'timeZoneName')!.value;
+  return name === 'GMT' ? '+00:00' : name.replace('GMT', '');
+}
+
 // The day after a YYYY-MM-DD day.
 export function nextDay(day: string) {
   const date = new Date(`${day}T12:00:00Z`);
@@ -141,13 +169,13 @@ export async function deleteCreatedSessions(page: Page) {
   unconfirmed.clear();
 }
 
-// Creates and publishes a session on the event's first day and returns its id. It sends the request the editor's
+// Creates and publishes a session (on the event's first day unless another day is given) and returns its id. It sends the request the editor's
 // Publish button sends (what=saveSession), so a test that only needs a session to exist doesn't spend its time in the
 // form; the checks of the form itself (REG-208, REG-209, REG-210, ENG-2244) use openAddSession and publishNewSession.
 // The description is HTML, as the editor stores it. Seats is the session's capacity (0: no limit); a secret session
 // (an Ultra feature) only shows to the people enrolled in it; a TBA session has no date or time.
-export async function createSession(page: Page, title: string, { start = '10:00', end = '10:30', description = '', seats = 0, secret = false, tba = false } = {}) {
-  const day = await eventFirstDay(page);
+export async function createSession(page: Page, title: string, { day = '', start = '10:00', end = '10:30', description = '', seats = 0, secret = false, tba = false } = {}) {
+  day ||= await eventFirstDay(page);
   unconfirmed.add(title);
   const response = await retryRequest(() => page.request.post('/editor/schedule', {
     multipart: {

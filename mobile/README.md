@@ -22,11 +22,14 @@ read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
 - APP-10, APP-15 and APP-16 need an attendee with a **public** profile on the QA event: attendees added from the
   editor are private, and only the person can make their profile public. Until then the attendee list is empty.
 - APP-08 (My Schedule) and APP-11 (session feedback) need a logged-in account. On Android the debug build
-  (`com.sched.debug`) logs in, so they're next. On iOS the simulator build can't keep the login (its keychain read
-  fails with -34018: ad hoc builds have no entitlements; Diego is looking at it). The login flow (`mobile/login`,
-  `npm run test:ios:login`, run by the person whose account it uses) is ready for when that works.
-- Sched Count (SC-01 to SC-12): blocked. The build we have is the production 1.6.3, which closes on open on the
-  iOS 27 simulator; they need a β 1.8.3 simulator build.
+  (`com.sched.debug`) logs in. On iOS, Diego's Sched Dev 2.16.4 (7698) simulator build keeps the login after the app
+  is closed and reopened (checked 2026-11-27; 2.16.2 lost it with keychain error -34018). The login flow
+  (`mobile/login`, `npm run test:ios:login`, run by the person whose account it uses) can run on it now. It has the
+  same bundle ID as 2.16.2 (`com.sched.attendeeappbeta`), so `mobile/run.sh` opens it as before; APP-01 passed on it on
+  2026-11-30 (the other flows wait for the event to be public again).
+- Sched Count (SC-01 to SC-12): unblocked, flows still to write. Diego's Sched Count-β 1.8.3 (1500) simulator build
+  (`com.sched.checkinbeta`) opens on the iOS 27 simulator and keeps its login (checked 2026-11-27); the production 1.6.3
+  (`com.sched.checkin`) closes on open there.
 - Flows that change data have to undo what they change.
 
 ## Test data

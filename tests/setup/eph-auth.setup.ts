@@ -30,3 +30,9 @@ setup('log in to the eph PD event once', async ({ page }) => {
   setup.skip(!process.env.EPH_PD_URL, 'EPH_PD_URL is not set: the PD Hours cases skip');
   await logInToEphEditor(page, process.env.EPH_PD_URL);
 });
+
+// Check-in windows and feedback (ENG-2641, ENG-2588, ENG-2592) run on an event of their own whose dates include today.
+setup('log in to the eph live event once', async ({ page }) => {
+  setup.skip(!process.env.EPH_LIVE_URL, 'EPH_LIVE_URL is not set: the check-in window and feedback cases skip');
+  await logInToEphEditor(page, process.env.EPH_LIVE_URL);
+});

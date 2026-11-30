@@ -1,6 +1,6 @@
 import { test, Page, Browser } from '@playwright/test';
 import { solidPng } from './people';
-import { eventFirstDay } from './sessions';
+import { eventClock, eventDates, eventFirstDay } from './sessions';
 
 // Checks for what some cases need on the eph event and don't have yet. A test that needs one calls it first: while the
 // precondition is missing it skips with the reason (shown in the report); once it's met, the test fails with "steps
@@ -54,6 +54,20 @@ export async function requirePdEvent(page: Page) {
   test.skip(setUp === 0, 'PD Hours is on but not set up on the PD event: set it up once (Session-Level Credit, check-in required)');
 }
 
+// Session check-in windows and event and session feedback only open while the event is running, so those cases run on
+// an eph event of their own, EPH_LIVE_URL, whose dates include today: demofriends ran on January 31, 2018 only, and an
+// event's dates can't be changed once it has ended. Before its end date passes, move it forward (Settings -> Event
+// Details -> Edit). Setup (see .env.example): Ultra in Schedmin, self check-in and both feedback forms on. A spec that
+// uses it calls test.use(liveEvent).
+const liveUrl = process.env.EPH_LIVE_URL;
+export const liveEvent = liveUrl ? { baseURL: liveUrl, storageState: '.auth/eph-live.json' } : {};
+
+export async function requireLiveEvent(page: Page) {
+  test.skip(!liveUrl, 'Needs an eph event running today: set EPH_LIVE_URL (see .env.example)');
+  requireAccount('ATTENDEE');
+  await requireEventRunningToday(page);
+}
+
 export async function requireCapacityEvent(page: Page) {
   test.skip(!capacityUrl, 'Needs an eph event with session capacity and the waitlist on: set EPH_CAPACITY_URL (see .env.example)');
   requireAccount('ATTENDEE');
@@ -87,6 +101,18 @@ export async function requireTicketPayments(page: Page) {
   test.skip(registrationOff > 0, 'Registration isn\'t on for the payments event ("Enable Registration to sell tickets"): give the registration form an intro text and turn on "Enable Sched Registration"');
 }
 
+// Stripe test payments don't complete the order on eph (blocker #17 in ENG-2832): the buyer stays under Incomplete
+// Registrations and Registrants stays empty. Cases that need a completed purchase skip until then; once a test purchase
+// completes on the payments event, set EPH_PURCHASES_COMPLETE=1 and they fail with "steps not recorded yet".
+export function requireCompletedPurchases() {
+  test.skip(!process.env.EPH_PURCHASES_COMPLETE, 'Needs a completed purchase: Stripe test payments don\'t complete the order on eph (blocker #17 in ENG-2832); set EPH_PURCHASES_COMPLETE=1 once they do');
+}
+
+// A second eph event that sells with Stripe, with a different VAT rate from the payments event (TC-F4-18).
+export function requireSecondPaymentsEvent() {
+  test.skip(!process.env.EPH_PAYMENTS2_URL, 'Needs a second eph event with Stripe and a different VAT rate: set EPH_PAYMENTS2_URL (see .env.example)');
+}
+
 export async function requireSecretSessions(page: Page) {
   await page.goto('/editor/schedule');
   // "Add New", or "Add Sessions" while the event has no sessions.
@@ -104,16 +130,15 @@ export async function requireSponsorLevelEditing(page: Page) {
 export async function requireEventFeedback(page: Page) {
   await page.goto('/');
   const button = await page.getByText(/provide feedback/i).count();
-  // Session and event feedback are both enabled on demofriends, yet nothing shows to the admin, and on 2026-11-10 the
-  // attendee account (demofriendssimple) saw no feedback button either, on the schedule, My Schedule or Info.
-  test.skip(button === 0, 'No feedback button on this event\'s public site, for the admin or the attendee (feedback is enabled in Settings)');
+  // The button only shows while the event's feedback window is open, from its start day on (2026-11-27: it showed on
+  // the live event, never on demofriends, which ended in 2018).
+  test.skip(button === 0, 'No feedback button on this event\'s public site: turn event feedback on (Feedback Forms) and check the event is running');
 }
 
 export async function requireEventRunningToday(page: Page) {
-  await page.goto('/editor/settings');
-  const dates = (await page.locator('body').innerText()).match(/(\w+ \d+, \d{4}) to (\w+ \d+, \d{4})/);
-  const end = dates ? new Date(dates[2]) : new Date(0);
-  test.skip(end.getTime() < Date.now() - 24 * 3600 * 1000, `The event's dates (${dates?.[0] ?? 'unknown'}) don't include today; sessions outside them don't show`);
+  const { first, last } = await eventDates(page);
+  const { day } = await eventClock(page);
+  test.skip(day < first || day > last, `The event's dates (${first} to ${last}) don't include today (${day}); move them in Settings -> Event Details`);
 }
 
 export function requireAccount(role: 'SPEAKER' | 'ATTENDEE') {

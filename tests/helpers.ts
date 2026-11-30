@@ -62,6 +62,7 @@ export function ephSessionFile(base: string) {
   if (same(process.env.EPH_CAPACITY_URL)) return '.auth/eph-capacity.json';
   if (same(process.env.EPH_REGISTRATION_URL)) return '.auth/eph-registration.json';
   if (same(process.env.EPH_PD_URL)) return '.auth/eph-pd.json';
+  if (same(process.env.EPH_LIVE_URL)) return '.auth/eph-live.json';
   return '.auth/eph.json';
 }
 

@@ -27,7 +27,7 @@ Test build Sched 2.16.2 (7726), iOS, 2026-11-03 (fix for ENG-2228, foreground re
 | [APP-05](APP-05-apple-sign-in-ios.md) | Apple sign-in (iOS) |  | see builds | 👤 manual |
 | [APP-06](APP-06-forgot-password.md) | Forgot password |  | see builds | 👤 manual |
 | [APP-07](APP-07-search-sessions.md) | Search sessions |  | see builds | ✅ automated |
-| [APP-08](APP-08-add-to-my-schedule.md) | Add to My Schedule |  | see builds | 👤 manual |
+| [APP-08](APP-08-add-to-my-schedule.md) | Add to My Schedule |  | see builds | ✅ automated (iOS) |
 | [APP-09](APP-09-session-description.md) | Session description |  | see builds | ✅ automated |
 | [APP-10](APP-10-attendee-list.md) | Attendee list |  | see builds | ✅ automated |
 | [APP-11](APP-11-session-feedback.md) | Session feedback |  | see builds | 👤 manual |

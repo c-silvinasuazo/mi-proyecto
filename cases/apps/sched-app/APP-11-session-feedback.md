@@ -19,7 +19,7 @@ The survey submits
 
 ## Automation
 
-👤 manual — Native apps (Sched)
+👤 manual — Native apps (Sched). Not automatable on QA ENG-2240 copy: "Provide Feedback" stays disabled until the session starts (its sessions are on 2027-01-24).
 
 ## Results by build
 

@@ -1,0 +1,24 @@
+# APP-08: a logged-in attendee adds a session to My Schedule and it shows there; then removes it, so the account's
+# schedule ends as it started. Needs the app logged in (mobile/login, or by hand once): the flow never clears the app.
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: common/open-event.yaml
+- tapOn: ${MAESTRO_SESSION}
+- assertVisible: {id: "session title", text: "${MAESTRO_SESSION}"}
+# A run that stopped halfway can leave the session in My Schedule: start from "not added".
+- runFlow:
+    when:
+      visible: "Remove From Schedule"
+    commands:
+      - tapOn: "Remove From Schedule"
+- tapOn: "Add To Schedule"
+- assertVisible: "Remove From Schedule"
+- tapOn: {id: "BackButton"}
+- tapOn: "My Schedule"
+- assertVisible: ${MAESTRO_SESSION}
+- tapOn: ${MAESTRO_SESSION}
+- tapOn: "Remove From Schedule"
+- assertVisible: "Add To Schedule"
+- tapOn: {id: "BackButton"}
+- tapOn: "My Schedule"
+- assertNotVisible: ${MAESTRO_SESSION}

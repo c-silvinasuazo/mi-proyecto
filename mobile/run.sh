@@ -10,7 +10,7 @@ app="${1:-sched-app}"
 [ $# -gt 0 ] && shift
 # The QA event on production the Sched app flows open (public, so the app's search finds it), and what they expect in it.
 # Any of these can be set in the shell to point the flows somewhere else.
-export MAESTRO_EVENT="${MAESTRO_EVENT:-QA ENG-2240 copy}" MAESTRO_ATTENDEE="${MAESTRO_ATTENDEE:-QA Mobile Attendee}"
+export MAESTRO_EVENT="${MAESTRO_EVENT:-QA ENG-2240 copy}" MAESTRO_ATTENDEE="${MAESTRO_ATTENDEE:-silvina}"
 export MAESTRO_SESSION="${MAESTRO_SESSION:-qa mobile session}" MAESTRO_SPEAKER="${MAESTRO_SPEAKER:-Ana Alpha}"
 # When MAESTRO_SESSION starts, as the session page shows it (APP-09), and another session found by one word of its title
 # (APP-07). Change them together with the event's data.
@@ -23,7 +23,7 @@ export MAESTRO_SPEAKER_ORDER_3="${MAESTRO_SPEAKER_ORDER_3:-Carla Charlie}" MAEST
 export MAESTRO_SESSION_DESCRIPTION="${MAESTRO_SESSION_DESCRIPTION:-QA session for the mobile app checks.}"
 export MAESTRO_OTHER_SESSION="${MAESTRO_OTHER_SESSION:-qaengf6app}" MAESTRO_OTHER_SESSION_WORD="${MAESTRO_OTHER_SESSION_WORD:-qaengf6app}"
 # mobile/login logs the QA account in, so only that folder gets it from .env (SCHED_EMAIL, SCHED_PASSWORD). Run it
-# yourself; the logged-in flows (APP-08 and APP-11, in mobile/sched-app-logged-in once they're written) won't clear the
+# yourself; the logged-in flows (mobile/sched-app-logged-in: APP-08; APP-11 needs a session that has started) won't clear the
 # app, so the login stays. Only those two keys are read: .env isn't run as a script.
 env_value() { sed -n "s/^$1=//p" .env | tail -n 1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
 if [ "$app" = login ]; then

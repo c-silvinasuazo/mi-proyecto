@@ -27,9 +27,12 @@ read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
   (`mobile/login`, `npm run test:ios:login`, run by the person whose account it uses) can run on it now. It has the
   same bundle ID as 2.16.2 (`com.sched.attendeeappbeta`), so `mobile/run.sh` opens it as before; APP-01 passed on it on
   2026-11-30 (the other flows wait for the event to be public again).
-- Sched Count (SC-01 to SC-12): unblocked, flows still to write. Diego's Sched Count-β 1.8.3 (1500) simulator build
-  (`com.sched.checkinbeta`) opens on the iOS 27 simulator and keeps its login (checked 2026-11-27); the production 1.6.3
-  (`com.sched.checkin`) closes on open there.
+- Sched Count (`mobile/sched-count`, `npm run test:ios:count`): SC-01, SC-02 and SC-04 pass on Diego's Sched Count-β
+  1.8.3 (1500) simulator build (`com.sched.checkinbeta`, 2026-11-30). Log the organizer account in by hand once (SC-02's
+  login step); the flows never clear the app, so the login stays. SC-03 (an attendee account is turned away) stays
+  manual: it needs another account's login, which would log the organizer out. SC-05 to SC-12 check attendees in or use
+  the camera; the β's scanner has a "Simulate Scan" box for SC-08/09 on the simulator. The production 1.6.3
+  (`com.sched.checkin`) closes on open on the iOS 27 simulator.
 - Flows that change data have to undo what they change.
 
 ## Test data

@@ -1,0 +1,6 @@
+# SC-02: logged in with the organizer account (by hand, once), the Events list shows the events where it's Admin or
+# Check-In Manager, the QA event among them.
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: common/launch.yaml
+- assertVisible: ${MAESTRO_EVENT}

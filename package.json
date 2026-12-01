@@ -14,6 +14,7 @@
     "test:ios": "sh mobile/run.sh sched-app --platform ios",
     "test:ios:login": "sh mobile/run.sh login --platform ios",
     "test:ios:dark": "sh mobile/run.sh sched-app-dark --platform ios",
+    "test:ios:count": "sh mobile/run.sh sched-count --platform ios",
     "typecheck": "tsc -p .",
     "lint": "eslint . --max-warnings 0",
     "record": "playwright codegen",

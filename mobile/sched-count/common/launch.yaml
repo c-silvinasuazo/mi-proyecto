@@ -1,0 +1,9 @@
+# Opens Sched Count logged in, at its Events list. It never clears the app: the account is logged in by hand (SC-02 in
+# mobile/README.md), and clearing would log it out. Stopping it first makes every flow start from the list.
+appId: ${MAESTRO_APP_ID}
+---
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Events"
+    timeout: 30000

@@ -1,0 +1,12 @@
+# SC-04 (ENG-754): opening the QA event leads to its scanner and attendee search; searching finds an attendee
+# ($MAESTRO_ATTENDEE) under "Check-in attendee to this event". The check-in switch isn't touched (SC-05 does that).
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: common/open-scanner.yaml
+- assertVisible: ${MAESTRO_EVENT}
+- tapOn: "Search"
+- inputText: ${MAESTRO_ATTENDEE}
+- extendedWaitUntil:
+    visible: "CHECK-IN ATTENDEE TO THIS EVENT"
+    timeout: 15000
+- assertVisible: ${MAESTRO_ATTENDEE}

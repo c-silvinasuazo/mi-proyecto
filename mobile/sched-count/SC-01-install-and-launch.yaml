@@ -1,0 +1,6 @@
+# SC-01: Sched Count opens and stays open (the production 1.6.3 closed right away on the iOS 27 simulator). The icon and
+# launch screen are still checked by eye.
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: common/launch.yaml
+- assertVisible: "Events"

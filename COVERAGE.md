@@ -98,6 +98,26 @@ Status: ✅ automated · 🟡 placeholder (`test.fixme`, to record) · 👤 stay
 | ENG-2641: session self check-in is still open 5 minutes after the end, closed 20 minutes after, and not open before the start | eph/feedback-profiles | ✅ (live event, self check-in on; sessions placed around the current time in the event's time zone) |
 | REG-118 (ENG-2083): a session feedback sent from Tokyo is stored with the event's time zone (clock and UTC offset) | eph/feedback-profiles | ✅ (live event; reads the feedback the editor loads, since the editor doesn't list it on screen on eph. The form's header shows the session time in the viewer's time zone: ENG-2909) |
 
+## Blocked by eph until February (ENG-2832)
+
+On 2026-12-01 Marko answered in ENG-2832 that he has no capacity for the eph gaps until February at least. The
+checks below are written (or partly written) but can't pass on eph until their gap is fixed: they skip, or skip the
+blocked step, with the gap's number in the report. They aren't missing automation; count them as blocked by
+infrastructure in the coverage report. The smaller gaps (#6, #12, #18) go to the daily, to see if someone else
+can take them.
+
+| Gap in ENG-2832 | What fails on eph | Checks blocked (whole check, or only the step named) |
+| --- | --- | --- |
+| #1 | File uploads ("Could not upload the file") | REG-210 (image and PDF), REG-117, REG-109 (CFP file) |
+| #2 | PDFs aren't generated | PDF steps of REG-107 and REG-113 / TC-F8-03 |
+| #3 | Spreadsheet exports come back empty | TC-F10-06, REG-221 |
+| #4 | Import jobs stay "Queued" | REG-106, TC-F10-04 |
+| #5 | Profile photos point to production's avatars host | REG-222, REG-120's photo step |
+| #6 | The chat toggle answers "parsererror" (likely no Sendbird key on eph) | REG-127, and testing ENG-2589 on eph |
+| #12 | Captcha on /signup | REG-012 / TC-F1-01, REG-013 / TC-F1-02, TC-F1-04/05, TC-F2-01 |
+| #14 + #18 | Test events can't be deleted, and the QA admin hit the 5-free-events limit | TC-F2-08 (opt-in), REG-014 |
+| #17 | Stripe test payments don't complete the order | REG-001, REG-002/003, REG-006, REG-017, REG-203/205, TC-F4-01, 02, 05, 06, 08, 09, 19, 24 |
+
 ## Skipped on eph until their precondition is met
 
 Each of these runs a quick check first and skips with the reason in the report. Once the precondition is met the test

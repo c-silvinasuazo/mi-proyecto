@@ -20,8 +20,15 @@ read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
 | APP-15 | Dark mode (`mobile/sched-app-dark`) | not rerun on the new event | not rerun on the new event |
 
 - APP-10, APP-15 and APP-16 need an attendee with a **public** profile on the QA event: attendees added from the
-  editor are private, and only the person can make their profile public. Until then the attendee list is empty.
-- APP-08 (My Schedule) and APP-11 (session feedback) need a logged-in account. On Android the debug build
+  editor are private, and only the person can make their profile public. Since 2026-12-01 the QA account (+30,
+  "silvina") is an attendee of QA ENG-2240 copy with "Public Profile & Schedule" on, and `MAESTRO_ATTENDEE` points at it
+  (the web directory lists it; the app's list may take a few minutes to catch up).
+- APP-08 (My Schedule) runs in `mobile/sched-app-logged-in` (`npm run test:ios:logged-in`, iOS only): it adds
+  "qa mobile session" to My Schedule, checks it there and removes it. It never clears the app, so log in first
+  (`npm run test:ios:login` or by hand). Passed 3/3 on Sched Dev 2.16.4 on 2026-12-01. APP-11 (session feedback) can't
+  run on the QA event: "Provide Feedback" stays disabled until the session starts, and its sessions are on January 24,
+  2027. It needs a session that has already started on a public production event.
+- Logged-in flows need an account. On Android the debug build
   (`com.sched.debug`) logs in. On iOS, Diego's Sched Dev 2.16.4 (7698) simulator build keeps the login after the app
   is closed and reopened (checked 2026-11-27; 2.16.2 lost it with keychain error -34018). The login flow
   (`mobile/login`, `npm run test:ios:login`, run by the person whose account it uses) can run on it now. It has the
@@ -46,7 +53,7 @@ The flows open **QA ENG-2240 copy** (`qaeng2240copy`, January 24, 2027) in produ
 | `MAESTRO_SESSION` | qa mobile session | Sunday, January 24, 2027, 9:00, speaker Ana Alpha, with a description |
 | `MAESTRO_OTHER_SESSION` / `_WORD` | qaengf6app | Another session, found by one word (APP-07) |
 | `MAESTRO_SPEAKER_ORDER_1` to `_4` | Ana Alpha, Bruno Bravo, Carla Charlie, Dario Delta | The speakers in the editor's order |
-| `MAESTRO_ATTENDEE` | QA Mobile Attendee | An attendee in the list (needs a public profile, see above) |
+| `MAESTRO_ATTENDEE` | silvina | An attendee in the list (needs a public profile, see above): the QA account (+30), public since 2026-12-01; "QA Mobile Attendee" is private |
 | `MAESTRO_APP_ID` | `com.sched.attendeeappbeta` (iOS), `com.sched` (Android) | The app to open |
 
 What the event needs for the flows to pass:

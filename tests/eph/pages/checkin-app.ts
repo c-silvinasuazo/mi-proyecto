@@ -63,10 +63,23 @@ export class CheckinApp {
   }
 
   // Menu -> Name Search Event Check-In, then searches. The app asks for 3+ characters of a first or last name.
+  // Waits for the search's answer (/api/v2.0/checkin/search). Right after a reload the app sometimes doesn't send it at
+  // all for the typed text (seen on eph on 2026-12-01), so if no answer comes it types the text again.
   async nameSearch(text: string) {
     await this.page.locator('[ng-click*="menu.toggle"]').first().click();
     await this.page.getByText('Name Search Event Check-In').click();
-    await this.page.locator('input[type="search"]:visible').fill(text);
+    const box = this.page.locator('input[type="search"]:visible');
+    for (let attempt = 1; ; attempt++) {
+      const answered = this.page.waitForResponse((r) => r.url().includes('/api/v2.0/checkin/search'), { timeout: 15_000 });
+      await box.fill('');
+      await box.fill(text);
+      try {
+        await answered;
+        return;
+      } catch (error) {
+        if (attempt === 3) throw new Error(`Name Search sent no search for "${text}" after typing it 3 times`, { cause: error });
+      }
+    }
   }
 
   // An attendee's row in Name Search.

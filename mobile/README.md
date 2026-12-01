@@ -5,9 +5,9 @@ is a YAML flow in `mobile/<app>/` that taps, types and checks what the screen sh
 and iOS. The plan and the order of the cases are in the Notion page "Mobile automation plan (draft)": phase 1 is the
 read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
 
-## Status (2026-11-25)
+## Status (2026-12-01)
 
-| Flow | What it checks | Android 1.63.1 | iOS Sched Dev 2.16.2 |
+| Flow | What it checks | Android 1.63.1 | iOS Sched Dev 2.16.4 |
 | --- | --- | --- | --- |
 | APP-01 | Fresh install opens to the events list, no login wall | ✅ | ✅ |
 | APP-02 | The event search finds the QA event; it opens to its schedule and tabs | ✅ | ✅ |
@@ -15,9 +15,14 @@ read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
 | APP-09 | A session shows its title, time, speaker and description | ✅ | ✅ |
 | APP-13 | An event without registration opens straight to its schedule | ✅ | ✅ |
 | REG-225 | The speaker list keeps the web's order | ✅ | ✅ |
-| APP-10 | The attendee list isn't blank | ⏸ needs test data | ⏸ needs test data |
-| APP-16 | No "Download the Sched app" banner in the app | ⏸ needs test data | ⏸ needs test data |
-| APP-15 | Dark mode (`mobile/sched-app-dark`) | not rerun on the new event | not rerun on the new event |
+| APP-10 | The attendee list isn't blank | ✅ | ✅ |
+| APP-16 | No "Download the Sched app" banner in the app | ✅ | ✅ |
+| APP-15 | Dark mode (`mobile/sched-app-dark`) | ✅ | ✅ |
+| APP-08 | My Schedule, logged in (`mobile/sched-app-logged-in`) | not automated yet | ✅ (2026-12-01, 3/3) |
+
+If every Android flow fails in a few milliseconds right after the emulator boots ("Device server died"), Maestro's
+driver on the device is stuck: `adb uninstall dev.mobile.maestro` and `adb uninstall dev.mobile.maestro.test`, then run
+again (Maestro reinstalls them).
 
 - APP-10, APP-15 and APP-16 need an attendee with a **public** profile on the QA event: attendees added from the
   editor are private, and only the person can make their profile public. Since 2026-12-01 the QA account (+30,

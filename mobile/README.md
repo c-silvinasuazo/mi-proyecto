@@ -127,6 +127,8 @@ To write or fix a flow, `maestro studio` shows the screen and the selector of ea
 ## Release smoke test
 
 Run for each app release, after Diego attaches the release candidate APK/IPA to the ticket and before he submits it.
+The IPA only installs on an iPhone, so ask him for the simulator `.app` of the same build too: otherwise the iOS checks
+run against an older build.
 Both stores then release at 100% (no phased rollout); a bad release is fixed with a hotfix version. Diego approves the
 release (ENG-2378).
 
@@ -137,15 +139,19 @@ version Support hasn't installed yet) and an older one, so four devices:
 1. The flows above, about 15 min per device: `npm run test:android` and `npm run test:ios`; dark mode (APP-15) with
    `npm run test:ios:dark` and `sh mobile/run.sh sched-app-dark --platform android`; and on iOS, after logging in
    (`npm run test:ios:login` or by hand), `npm run test:ios:logged-in`.
-2. By hand, about 15 min per platform: log in and out with a Sched account and one SSO, session and event feedback, send a chat
-   message, a push notification arrives, rotation on the screens the release touched (Android), and what the
-   release's tickets change.
-3. Sched Count, only when it's released: `npm run test:ios:count`; by hand, check-in by name search and by QR, undo and
-   log out.
+2. By hand, about 15 min per platform: log in and out with a Sched account and one SSO, session and event feedback,
+   send a chat message, a push notification arrives, rotation on the screens the release touched (Android), and what
+   the release's tickets change.
+3. Sched Count, only when it's released: `npm run test:ios:count`; by hand, check-in by name search and by QR with
+   "Simulate Scan", undo and log out. Scanning a QR with the camera needs a physical iPhone (the simulator has no
+   camera): install the IPA on one and scan an attendee's ticket QR.
 4. Go when everything passes, or when each failure has a ticket and Diego agrees it can ship.
 
-After publishing, about 10 min: install the store version on iOS and Android, check the version number, log in, open the
-QA event and a session, and add it to My Schedule. A failure goes into a ticket for the hotfix.
+After publishing, about 10 min, install the store version and check its version number, then:
+- Sched app (iOS and Android): log in, open the QA event and a session, and add it to My Schedule.
+- Sched Count (iOS only): log the organizer in, open the QA event, check an attendee in and undo it.
+
+A failure goes into a ticket for the hotfix.
 
 ## What stays manual
 

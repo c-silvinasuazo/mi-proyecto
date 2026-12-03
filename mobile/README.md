@@ -124,6 +124,29 @@ the fields aren't in the accessibility tree, and the fix (accessibility identifi
 
 To write or fix a flow, `maestro studio` shows the screen and the selector of each element.
 
+## Release smoke test
+
+Run for each app release, after Diego attaches the release candidate APK/IPA to the ticket and before he submits it.
+Both stores then release at 100% (no phased rollout); a bad release is fixed with a hotfix version. Diego approves the
+release (ENG-2378).
+
+The QA event has to be public (see "Test data"): if it's back on Free Trial, every flow but APP-01 fails at the search.
+
+Before submitting, on the iOS simulator and the Android emulator, with the newest OS version (including a new major iOS
+version Support hasn't installed yet) and an older one, so four devices:
+1. The flows above, about 15 min per device: `npm run test:android` and `npm run test:ios`; dark mode (APP-15) with
+   `npm run test:ios:dark` and `sh mobile/run.sh sched-app-dark --platform android`; and on iOS, after logging in
+   (`npm run test:ios:login` or by hand), `npm run test:ios:logged-in`.
+2. By hand, about 15 min per platform: log in and out with a Sched account and one SSO, session and event feedback, send a chat
+   message, a push notification arrives, rotation on the screens the release touched (Android), and what the
+   release's tickets change.
+3. Sched Count, only when it's released: `npm run test:ios:count`; by hand, check-in by name search and by QR, undo and
+   log out.
+4. Go when everything passes, or when each failure has a ticket and Diego agrees it can ship.
+
+After publishing, about 10 min: install the store version on iOS and Android, check the version number, log in, open the
+QA event and a session, and add it to My Schedule. A failure goes into a ticket for the hotfix.
+
 ## What stays manual
 
 Google, Microsoft and Apple sign-in (SSO), password reset email, dark mode (visual), push notifications, the ticket QR

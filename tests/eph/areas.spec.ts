@@ -25,6 +25,10 @@ async function expectPageWorks(page: Page, path: string) {
   await expect(page.getByText(/fatal error|exception|500 internal server error|page not found/i)).toHaveCount(0);
 }
 
+// The editor areas in the PR smoke check (@pr-smoke, see README): the core ones. demofriends has no registration form,
+// so Registration only checks that its page opens.
+const PR_SMOKE_AREAS = ['Schedule', 'Attendees', 'Registration'];
+
 test.describe('eph areas: editor', () => {
   for (const [name, path] of [
     ['Schedule', '/editor/schedule'],
@@ -39,7 +43,8 @@ test.describe('eph areas: editor', () => {
     ['PD Hours', '/editor/ce-compliance'],
     ['Settings: Pages', '/editor/settings/pages'],
   ]) {
-    test(`editor ${name} opens`, async ({ page }) => {
+    const tag = PR_SMOKE_AREAS.includes(name) ? ['@pr-smoke'] : [];
+    test(`editor ${name} opens`, { tag }, async ({ page }) => {
       await expectPageWorks(page, path);
     });
   }
@@ -79,7 +84,7 @@ test.describe('eph areas: public site', () => {
 
 test.describe('eph areas: Dashboard', () => {
   // TC-F3-08: the editor's Sched logo goes to the eph Dashboard without asking to log in again.
-  test('TC-F3-08 the Dashboard opens from the editor without logging in again', async ({ page }) => {
+  test('TC-F3-08 the Dashboard opens from the editor without logging in again', { tag: '@pr-smoke' }, async ({ page }) => {
     await expectPageWorks(page, '/editor');
     await page.getByRole('link', { name: 'Sched' }).first().click();
     await page.waitForLoadState('domcontentloaded');

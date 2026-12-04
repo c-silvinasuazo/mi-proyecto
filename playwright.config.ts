@@ -55,6 +55,15 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: process.env.EPH_BASE_URL, storageState: '.auth/eph.json' },
     },
     {
+      // The PR smoke check (npm run test:pr-smoke): the eph checks tagged @pr-smoke, which work on a fresh PR eph with
+      // only docker-cd's seed data (demofriends). The grep is set here, not on the command line, so eph-setup still logs in.
+      name: 'eph-pr-smoke',
+      testDir: './tests/eph',
+      grep: /@pr-smoke/,
+      dependencies: ['eph-setup'],
+      use: { ...devices['Desktop Chrome'], baseURL: process.env.EPH_BASE_URL, storageState: '.auth/eph.json' },
+    },
+    {
       name: 'eph-safari',
       testDir: './tests/eph',
       grep: /REG-220/,

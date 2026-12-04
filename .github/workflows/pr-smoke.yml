@@ -1,0 +1,109 @@
+# PR smoke check: the @pr-smoke eph checks (npm run test:pr-smoke, about 13 of them) against a code PR's own eph
+# (https://demofriends.pr-<number>.eph.sched.co), which only has docker-cd's seed data. Informational: it never fails
+# because of the checks, and nothing on the code PR waits for it. The summary (passed, failed, skipped, report link) goes
+# to the run's summary page and to the pr-smoke-summary artifact, ready to post on the PR later.
+#
+# Two ways to start it:
+# - By hand: Actions -> PR smoke check -> Run workflow, with the PR's number, its GitHub URL or its eph URL.
+# - From the code repo, once the PR's eph is deployed: a repository_dispatch of type "pr-eph-ready" with
+#   client_payload {"pr": "<number>", "pr_url": "<PR URL>", "sha": "<head commit>"} (only "pr" is required), or
+#   `gh workflow run pr-smoke.yml --repo <this repo> --field pr=<number>`. Both need a token with access to this repo.
+#
+# Needs the repository secrets EPH_USERNAME and EPH_PASSWORD (the docker-cd test admin, the same on every eph), and
+# optionally EPH_ATTENDEE_USERNAME and EPH_ATTENDEE_PASSWORD (the one check that needs them skips without them).
+name: PR smoke check
+run-name: PR smoke check for ${{ inputs.pr || github.event.client_payload.pr }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 'The code PR: its number (1863), its GitHub URL or its eph URL'
+        required: true
+        type: string
+  repository_dispatch:
+    types: [pr-eph-ready]
+
+# A newer deploy of the same PR replaces a run still going. Different PRs have their own eph, so they run side by side.
+concurrency:
+  group: pr-smoke-${{ inputs.pr || github.event.client_payload.pr }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    # Keep the tag on the @playwright/test version in package-lock.json (see eph.yml).
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --user 1001
+    timeout-minutes: 45
+    env:
+      EPH_USERNAME: ${{ secrets.EPH_USERNAME }}
+      EPH_PASSWORD: ${{ secrets.EPH_PASSWORD }}
+      EPH_ATTENDEE_USERNAME: ${{ secrets.EPH_ATTENDEE_USERNAME }}
+      EPH_ATTENDEE_PASSWORD: ${{ secrets.EPH_ATTENDEE_PASSWORD }}
+      PLAYWRIGHT_JSON_OUTPUT_NAME: pr-smoke-results.json
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+
+      # The input goes through an environment variable, never straight into the script, and only a PR number or an
+      # eph URL gets through.
+      - name: Work out the eph URL
+        env:
+          PR_INPUT: ${{ inputs.pr || github.event.client_payload.pr }}
+        run: echo "EPH_BASE_URL=$(node .github/scripts/pr-smoke.mjs url "$PR_INPUT")" >> "$GITHUB_ENV"
+
+      # The code repo marks the deploy done when eph accepts it, before the environment answers.
+      - name: Wait until the eph answers
+        run: node .github/scripts/pr-smoke.mjs wait "$EPH_BASE_URL" 20
+
+      # The checks never fail this step: their result is in the summary. If the run failed because eph answered 503
+      # (it restarts after a deploy), wait for it and run once more.
+      - name: Run the smoke checks
+        id: run
+        run: |
+          set +e
+          npm run test:pr-smoke -- --reporter=list,html,json
+          if [ $? -ne 0 ] && node .github/scripts/pr-smoke.mjs eph-down "$EPH_BASE_URL" pr-smoke-results.json; then
+            echo "eph answered 503: waiting for it and running once more"
+            node .github/scripts/pr-smoke.mjs wait "$EPH_BASE_URL" 10
+            echo "RETRIED_AFTER_503=1" >> "$GITHUB_ENV"
+            npm run test:pr-smoke -- --reporter=list,html,json
+          fi
+          exit 0
+
+      # Traces and screenshots of failures, and the eph pages the checks opened: a private artifact. .auth/ (the saved
+      # eph session) is never uploaded.
+      - uses: actions/upload-artifact@v6
+        id: report
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report-pr-smoke
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Write the summary
+        if: ${{ !cancelled() }}
+        env:
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+          PR_URL: ${{ github.event.client_payload.pr_url }}
+          SHA: ${{ github.event.client_payload.sha }}
+        run: |
+          {
+            node .github/scripts/pr-smoke.mjs summary pr-smoke-results.json "$REPORT_URL" || echo "No results: the checks didn't run (see the log)."
+            [ -n "$PR_URL" ] && echo && echo "PR: $PR_URL${SHA:+ at $SHA}"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > pr-smoke-summary.md
+          cat pr-smoke-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: pr-smoke-summary
+          path: pr-smoke-summary.md
+          retention-days: 14

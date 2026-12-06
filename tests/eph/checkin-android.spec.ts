@@ -35,7 +35,7 @@ test.describe('Android check-in: the web Check-In App on a phone', () => {
 
   // SC-03 on Android: Sched Count tells an account with no admin or check-in role "No events assigned yet" (ENG-754).
   // The web app refuses it too (the session list answers 401), but goes back to the login form with no message (ENG-2785).
-  test('an attendee without an admin or check-in role can\'t log in to the Check-In App', async ({ newPage, baseURL }) => {
+  test('an attendee without an admin or check-in role can\'t log in to the Check-In App', { tag: '@pr-smoke' }, async ({ newPage, baseURL }) => {
     requireAccount('ATTENDEE');
     const app = await phoneApp(newPage, baseURL!, 'EPH_ATTENDEE');
     expect((await app.logIn('EPH_ATTENDEE')).status(), 'The Check-In App gave an attendee without a role the event\'s sessions').toBe(401);
@@ -46,7 +46,7 @@ test.describe('Android check-in: the web Check-In App on a phone', () => {
 
   // SC-05 and SC-10 on Android: Name Search finds an attendee by one word of their name, checks them in, the check-in
   // survives reopening the app and the editor lists it.
-  test('Name Search checks an attendee in; the check-in is saved and shows in the editor', async ({ page: editor, newPage, editorSession, baseURL }) => {
+  test('Name Search checks an attendee in; the check-in is saved and shows in the editor', { tag: '@pr-smoke' }, async ({ page: editor, newPage, editorSession, baseURL }) => {
     const attendee = await addAttendee(editor);
     editorSession.ended();
     const app = await phoneApp(newPage, baseURL!, 'EPH');

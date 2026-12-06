@@ -81,7 +81,7 @@ test.describe('F8 check-in, QR and badges', () => {
 
   // TC-F8-05: the admin adds a session to their schedule (so they're its attendee), checks themself in from the
   // Check-In App (/checkin, which has its own login) and the check-in shows in the session's Check-in tab.
-  test('TC-F8-05: /checkin records a session check-in', async ({ page: editor, newPage, editorSession, baseURL }) => {
+  test('TC-F8-05: /checkin records a session check-in', { tag: '@pr-smoke' }, async ({ page: editor, newPage, editorSession, baseURL }) => {
     const title = `QA F8 checkin ${runId()}`;
     const id = await createSession(editor, title);
     const sessionPage = new SessionPage(editor);

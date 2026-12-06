@@ -6,6 +6,7 @@ Browser checks for the QA regression suite, with these targets:
 | --- | --- | --- | --- |
 | Production | `npm run test:prod` | `tests/readonly` and `tests/cfp-readonly`: read-only checks | No |
 | eph (PR environment) | `npm run test:eph` | Every flow in `tests/eph`, in Chrome. REG-220 in Safari: `npx playwright test --project=eph-safari`. `npm run test:eph:quick` leaves out the two `@slow` cases (REG-105's unfreeze wait and the TC-F10-04 import, up to 15 minutes each) | Yes, only on eph (isolated database) |
+| A code PR's eph (smoke) | `EPH_BASE_URL=https://demofriends.pr-<number>.eph.sched.co npm run test:pr-smoke` | The 13 eph checks tagged `@pr-smoke`, which work on a fresh PR eph (see [PR smoke check](#pr-smoke-check)) | Yes, only on that PR's eph |
 | eph on an iPhone | `npm run test:eph:iphone` | `tests/eph-iphone`: the event site at iPhone size in WebKit (search, description, My Schedule, attendee list). Needs `npx playwright install webkit` | Yes, only on eph |
 | Sched app (iOS and Android) | `npm run test:ios` or `npm run test:android` | `mobile/sched-app`: Maestro flows for the native app on a simulator or emulator (APP-01, 02, 07, 09, 10, 13, 16 and REG-225; APP-15 in `mobile/sched-app-dark`). Setup in [mobile/README.md](mobile/README.md) | No (read-only, on QA ENG-2240 copy in production) |
 
@@ -54,6 +55,27 @@ A missing required value fails the run with `Missing <NAME>. Copy .env.example t
    - **New failure**: reproduce it by hand, then file the bug, link it from the case and mark the check with `openBug`.
 7. Update the case files you ran (Last run, Notes) and `COVERAGE.md` if automation changed.
 8. Clean up: `rm -rf .auth test-results playwright-report`.
+
+## PR smoke check
+
+A quick check of a code PR's own eph (`https://demofriends.pr-<number>.eph.sched.co`, deployed when the PR has the
+`eph` label). A fresh PR eph only has docker-cd's seed data (demofriends and its test accounts, none of the QA events),
+so the smoke checks are the eph checks that need nothing else, tagged `@pr-smoke`:
+
+- Login and editor: the editor opens for the admin; the Schedule, Attendees and Registration areas open (demofriends
+  has no registration form, so only the page is checked); the Dashboard opens from the editor without logging in again
+  (TC-F3-08).
+- Public site: the schedule opens; REG-103 (schedule, session page, date filter and search); REG-102 (My Schedule).
+- Session editor: REG-208 (a multi-day session keeps its dates after save and reopen) and REG-209 (description
+  formatting persists).
+- Check-In App: TC-F8-05 (a session check-in is saved), Name Search checks an attendee in, and an attendee without a
+  role can't log in (needs `EPH_ATTENDEE_*`).
+
+Locally: `EPH_BASE_URL=https://demofriends.pr-<number>.eph.sched.co npm run test:pr-smoke`. In GitHub Actions,
+`.github/workflows/pr-smoke.yml` runs it by hand (Actions -> PR smoke check, with the PR's number or URL) or when the
+code repo sends a `pr-eph-ready` repository_dispatch. It waits for the eph to answer, runs once more if eph answered 503,
+and writes a summary (passed, failed, skipped, link to the report). It's informational: it never fails the PR. A check
+that needs data the seed doesn't have doesn't belong in the smoke set.
 
 ## Troubleshooting
 

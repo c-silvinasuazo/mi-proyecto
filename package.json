@@ -10,6 +10,7 @@
     "test:eph:quick": "playwright test --project=eph --grep-invert @slow",
     "test:eph:headed": "playwright test --project=eph --headed",
     "test:eph:iphone": "playwright test --project=eph-iphone",
+    "test:pr-smoke": "playwright test --project=eph-pr-smoke",
     "test:android": "sh mobile/run.sh sched-app --platform android",
     "test:ios": "sh mobile/run.sh sched-app --platform ios",
     "test:ios:login": "sh mobile/run.sh login --platform ios",

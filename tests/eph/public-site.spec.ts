@@ -23,7 +23,7 @@ async function checkFilterByDate(page: Page, day: string, last: string) {
 test.describe('public site', () => {
   // REG-103 (ENG-1816): the schedule, a session page, Filter By Date and search work; the date filter stays on the
   // schedule instead of redirecting to the landing page.
-  test('REG-103: schedule, session page, date filter and search load; the date filter doesn\'t redirect', async ({ page }) => {
+  test('REG-103: schedule, session page, date filter and search load; the date filter doesn\'t redirect', { tag: '@pr-smoke' }, async ({ page }) => {
     const title = `QA public ${runId()}`;
     const { first: day, last } = await eventDates(page);
     await createSession(page, title);
@@ -51,7 +51,7 @@ test.describe('public site', () => {
 
   // REG-102 (ENG-669): the admin, logged in, adds a session to My Schedule; My Schedule and its print view list it;
   // removing it takes it out.
-  test('REG-102: an attendee adds and removes a session in My Schedule; its print view isn\'t blank', async ({ page }) => {
+  test('REG-102: an attendee adds and removes a session in My Schedule; its print view isn\'t blank', { tag: '@pr-smoke' }, async ({ page }) => {
     const title = `QA my schedule ${runId()}`;
     const id = await createSession(page, title);
 

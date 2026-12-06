@@ -33,7 +33,7 @@ function noteServerNotice(responseText: string, type: string) {
 
 test.describe('F9 session editor', () => {
   // REG-208 / TC-F9-01 (ENG-630): dates and times stay the same after save, reopen and a description-only edit.
-  test('REG-208 / TC-F9-01: a multi-day session keeps its dates after save and reopen', async ({ page }) => {
+  test('REG-208 / TC-F9-01: a multi-day session keeps its dates after save and reopen', { tag: '@pr-smoke' }, async ({ page }) => {
     const title = `QA F9 multi-day ${runId()}`;
     const start = await eventFirstDay(page);
     const end = nextDay(start);
@@ -73,7 +73,7 @@ test.describe('F9 session editor', () => {
   });
   // REG-209 / TC-F9-02 (ENG-1202): formatting made with the editor toolbar is saved, shows the same when the
   // session is reopened, and renders on the public session page. Apps, print and PDF stay manual.
-  test('REG-209: description formatting (bold, italic, lists, centered, link) persists in the editor and on the public page', async ({ page }) => {
+  test('REG-209: description formatting (bold, italic, lists, centered, link) persists in the editor and on the public page', { tag: '@pr-smoke' }, async ({ page }) => {
     const title = `QA F9 formatting ${runId()}`;
     await openAddSession(page);
     await page.locator('#add-session-title').fill(title);

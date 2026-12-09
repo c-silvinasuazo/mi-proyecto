@@ -1,0 +1,20 @@
+# Largest text size (ENG-2933, ENG-2935): with the device's font at its largest (mobile/run.sh sets it for this folder
+# and puts it back when the run ends), the event selection, the event's schedule, a session and the attendee list still
+# show their content. Maestro reads the accessibility tree, so it finds text even when it's cut off on screen ("Add To My
+# Schedule" clipped at the bottom, ENG-2935; titles truncated or split mid-word, ENG-2933): the screenshots (in
+# Maestro's run folder, ~/.maestro/tests) are for that visual check.
+appId: ${MAESTRO_APP_ID}
+---
+- runFlow: ../sched-app/common/launch.yaml
+- waitForAnimationToEnd
+- takeScreenshot: LARGE-TEXT-01-event-selection
+- runFlow: ../sched-app/common/open-event.yaml
+- waitForAnimationToEnd
+- assertVisible: "My Account"
+- takeScreenshot: LARGE-TEXT-02-schedule
+- runFlow: ../sched-app/common/open-session.yaml
+- takeScreenshot: LARGE-TEXT-03-session
+- runFlow: ../sched-app/common/back.yaml
+- runFlow: ../sched-app/common/open-attendees.yaml
+- assertVisible: ${MAESTRO_ATTENDEE}
+- takeScreenshot: LARGE-TEXT-04-attendees

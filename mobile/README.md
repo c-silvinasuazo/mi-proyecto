@@ -18,6 +18,7 @@ read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
 | APP-10 | The attendee list isn't blank | ✅ | ✅ |
 | APP-16 | No "Download the Sched app" banner in the app | ✅ | ✅ |
 | APP-15 | Dark mode (`mobile/sched-app-dark`) | ✅ | ✅ |
+| LARGE-TEXT-01 | Largest font (`mobile/sched-app-large-text`): event selection, schedule, a session and the attendee list, with screenshots | written 2026-12-09, checked up to the attendee list on another public event (the QA event is on Free Trial) | not run yet |
 | APP-08 | My Schedule, logged in (`mobile/sched-app-logged-in`) | not automated yet | ✅ (2026-12-01, 3/3) |
 
 If every Android flow fails in a few milliseconds right after the emulator boots ("Device server died"), Maestro's
@@ -45,6 +46,11 @@ again (Maestro reinstalls them).
   manual: it needs another account's login, which would log the organizer out. SC-05 to SC-12 check attendees in or use
   the camera; the β's scanner has a "Simulate Scan" box for SC-08/09 on the simulator. The production 1.6.3
   (`com.sched.checkin`) closes on open on the iOS 27 simulator.
+- LARGE-TEXT-01 (`npm run test:android:large-text`, `npm run test:ios:large-text`) runs with the device's font at
+  its largest: `mobile/run.sh` sets Android's font scale to 2.0 (iOS: accessibility-extra-extra-extra-large) and puts
+  the device's own size back when the run ends. Maestro still finds text that's cut off on screen, so the four
+  screenshots in `~/.maestro/tests` are the real check: "Add To My Schedule" clipped (ENG-2935), titles and dates cut
+  on the event cards, the time split ("3:3/0") and the tab labels split (ENG-2933).
 - Flows that change data have to undo what they change.
 
 ## Test data
@@ -137,7 +143,8 @@ The QA event has to be public (see "Test data"): if it's back on Free Trial, eve
 Before submitting, on the iOS simulator and the Android emulator, with the newest OS version (including a new major iOS
 version Support hasn't installed yet) and an older one, so four devices:
 1. The flows above, about 15 min per device: `npm run test:android` and `npm run test:ios`; dark mode (APP-15) with
-   `npm run test:ios:dark` and `sh mobile/run.sh sched-app-dark --platform android`; and on iOS, after logging in
+   `npm run test:ios:dark` and `sh mobile/run.sh sched-app-dark --platform android`; largest font with
+   `npm run test:ios:large-text` and `npm run test:android:large-text` (look at the screenshots); and on iOS, after logging in
    (`npm run test:ios:login` or by hand), `npm run test:ios:logged-in`.
 2. By hand, about 15 min per platform: log in and out with a Sched account and one SSO, session and event feedback,
    send a chat message, a push notification arrives, rotation on the screens the release touched (Android), and what

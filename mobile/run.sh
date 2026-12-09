@@ -43,7 +43,7 @@ for arg in "$@"; do
   prev="$arg"
 done
 case "$app" in
-  sched-app|login|sched-app-logged-in|sched-app-dark)
+  sched-app|login|sched-app-logged-in|sched-app-dark|sched-app-large-text)
     if [ "$platform" = android ]; then default_app=com.sched; else default_app=com.sched.attendeeappbeta; fi
     export MAESTRO_APP_ID="${MAESTRO_APP_ID:-$default_app}" ;;
   # Sched Count-β, Diego's simulator build (iOS only). It's logged in by hand once; the flows never clear it.
@@ -54,14 +54,25 @@ mkdir -p mobile/results
 maestro=$(command -v maestro || echo "$HOME/.maestro/maestro/bin/maestro")
 # mobile/sched-app-dark (APP-15) runs with the device in dark mode, which Maestro can't switch: turn it on here and back
 # to light when the run ends, whatever the result.
-if [ "$app" = sched-app-dark ]; then
-  if [ "$platform" = android ]; then
-    adb=$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")
+# mobile/sched-app-large-text runs with the device's font at its largest (Android font scale 2.0, the emulator's
+# "Largest"; iOS accessibility-extra-extra-extra-large): set here and put back to the device's own size when the run ends.
+adb=$(command -v adb || echo "$HOME/Library/Android/sdk/platform-tools/adb")
+if [ "$app" = sched-app-dark ] || [ "$app" = sched-app-large-text ]; then
+  if [ "$app" = sched-app-dark ] && [ "$platform" = android ]; then
     "$adb" shell cmd uimode night yes >/dev/null
     trap '"$adb" shell cmd uimode night no >/dev/null' EXIT
-  else
+  elif [ "$app" = sched-app-dark ]; then
     xcrun simctl ui booted appearance dark
     trap 'xcrun simctl ui booted appearance light' EXIT
+  elif [ "$platform" = android ]; then
+    font_scale=$("$adb" shell settings get system font_scale | tr -d '\r')
+    case "$font_scale" in ''|null) font_scale=1.0 ;; esac
+    "$adb" shell settings put system font_scale 2.0
+    trap '"$adb" shell settings put system font_scale "$font_scale"' EXIT
+  else
+    content_size=$(xcrun simctl ui booted content_size)
+    xcrun simctl ui booted content_size accessibility-extra-extra-extra-large
+    trap 'xcrun simctl ui booted content_size "$content_size"' EXIT
   fi
   status=0
   "$maestro" test --format junit --output "mobile/results/$app.xml" "$@" "mobile/$app" || status=$?

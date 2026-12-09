@@ -23,7 +23,9 @@ appId: ${MAESTRO_APP_ID}
       platform: Android
     commands:
       - tapOn: {id: "Event discovery search bar"}
-      - inputText: ${MAESTRO_EVENT}
+      # Since 2026-12-09 the Android search finds nothing for the full name "QA ENG-2240 copy" but finds the event for
+      # "QA ENG-2240", so it types $MAESTRO_EVENT_SEARCH and taps the result by the full name.
+      - inputText: ${MAESTRO_EVENT_SEARCH}
       - hideKeyboard
       - extendedWaitUntil:
           visible: {id: "${MAESTRO_EVENT}"}

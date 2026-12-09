@@ -18,7 +18,7 @@ read-only checks (APP-01, 02, 07, 09, 10 and SC-01 to SC-04).
 | APP-10 | The attendee list isn't blank | ✅ | ✅ |
 | APP-16 | No "Download the Sched app" banner in the app | ✅ | ✅ |
 | APP-15 | Dark mode (`mobile/sched-app-dark`) | ✅ | ✅ |
-| LARGE-TEXT-01 | Largest font (`mobile/sched-app-large-text`): event selection, schedule, a session and the attendee list, with screenshots | written 2026-12-09, checked up to the attendee list on another public event (the QA event is on Free Trial) | not run yet |
+| LARGE-TEXT-01 | Largest font (`mobile/sched-app-large-text`): event selection, schedule, a session and the attendee list, with screenshots | ✅ (2026-12-09) | not run yet |
 | APP-08 | My Schedule, logged in (`mobile/sched-app-logged-in`) | not automated yet | ✅ (2026-12-01, 3/3) |
 
 If every Android flow fails in a few milliseconds right after the emulator boots ("Device server died"), Maestro's

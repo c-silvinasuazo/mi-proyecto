@@ -11,6 +11,8 @@ app="${1:-sched-app}"
 # The QA event on production the Sched app flows open (public, so the app's search finds it), and what they expect in it.
 # Any of these can be set in the shell to point the flows somewhere else.
 export MAESTRO_EVENT="${MAESTRO_EVENT:-QA ENG-2240 copy}" MAESTRO_ATTENDEE="${MAESTRO_ATTENDEE:-silvina}"
+# What the Android flows type in the event search (the full name finds nothing there since 2026-12-09).
+export MAESTRO_EVENT_SEARCH="${MAESTRO_EVENT_SEARCH:-QA ENG-2240}"
 export MAESTRO_SESSION="${MAESTRO_SESSION:-qa mobile session}" MAESTRO_SPEAKER="${MAESTRO_SPEAKER:-Ana Alpha}"
 # When MAESTRO_SESSION starts, as the session page shows it (APP-09), and another session found by one word of its title
 # (APP-07). Change them together with the event's data.

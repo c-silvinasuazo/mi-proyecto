@@ -30,7 +30,7 @@ Status: ✅ automated · 🟡 placeholder (`test.fixme`, to record) · 👤 stay
 | REG-127: turning chat on and off saves without a parsererror | eph/f9-sessions | ✅ (expected to fail on eph: the chat toggle answers "parsererror" there, blocker #6 in ENG-2832; marked with ephGap) |
 | REG-107: event and attendee schedule PDFs contain data | eph/f9-sessions | ✅ (on eph the PDF downloads are skipped while PDFs aren't generated, blocker #2 in ENG-2832; the printable pages are still checked) |
 | REG-210: session image saves; a PDF downloads as .pdf | eph/f9-sessions | ✅ (skips on eph while uploads fail with "Could not upload the file", blocker #1 in ENG-2832) |
-| ENG-87: a session type with a comma is stored as one type | eph/f9-sessions | ✅ (open bug, marked with openBug: "QA Workshop, Advanced" is saved as two types) |
+| ENG-87: a session type or subtype with a comma is refused and nothing is saved | eph/f9-sessions | ✅ (fixed by PR #1946, in production since 2026-12-11) |
 | REG-103: schedule, session page, date filter and search; the date filter doesn't redirect | eph/public-site | ✅ |
 | REG-102: an attendee adds and removes a session in My Schedule; its print view isn't blank | eph/public-site | ✅ |
 | REG-105 / TC-F9-05: a frozen session has no remove button for the attendee; unfreezing unlocks it | eph/f9-sessions | ✅ (tagged @slow: the unfreeze can take up to 8 minutes to reach attendees) |
@@ -145,7 +145,7 @@ fails with "steps not recorded yet", so it gets written against the real screens
 | --- | --- | --- |
 | eph CFP (needs EPH_ALLOW_CFP_APPLICATIONS=1) | eph/f7-cfp | REG-212 / TC-F7-06 (also a paid plan), REG-109; TC-F7-04 / REG-111 is a security case, checked by review |
 
-Open bugs kept as checks (expected to fail until fixed): ENG-241, ENG-87, ENG-2091, ENG-2293, ENG-183, ENG-2784.
+Open bugs kept as checks (expected to fail until fixed): ENG-241, ENG-2091, ENG-2293, ENG-183, ENG-2784.
 
 ## Stays manual
 

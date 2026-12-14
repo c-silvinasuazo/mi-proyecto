@@ -5,7 +5,7 @@ import { logInToEph, requireEnv, retryRequest, runId } from '../helpers';
 import { writeXlsx } from '../xlsx';
 import { attendeeId, expectImageLoads, joinedAs, setPeopleTag, solidPng } from './people';
 import { addDescription, createSession, editDescription, eventFirstDay, nextDay, openAddSession, openEditSession, pickTime, publishNewSession } from './sessions';
-import { capacityEvent, ephGap, openBug, requireAccount, requireFileUploads, requireImportQueueWorking, requireSecretSessions, whenEphMakesPdfs } from './preconditions';
+import { capacityEvent, ephGap, requireAccount, requireFileUploads, requireImportQueueWorking, requireSecretSessions, whenEphMakesPdfs } from './preconditions';
 
 // The name a download goes by: its Content-Disposition header and its URL.
 function downloadName(response: { headers(): Record<string, string>; url(): string }) {
@@ -435,28 +435,35 @@ test.describe('F9 session editor', () => {
     }
   });
   // ENG-87
-  // ENG-87 (open): commas separate types in the database, so "Workshop, Advanced" becomes two types. The agreed fix
-  // is to block commas in session types; until then this check is expected to fail.
-  test('ENG-87: a session type with a comma is stored as one type (open data issue: expected to fail until fixed)', async ({ page }) => {
-    openBug('ENG-87', 'commas separate session types in the database, so the type is split in two');
+  // ENG-87 (fixed by PR #1946, in production since 2026-12-11): commas separated types in the database, so
+  // "Workshop, Advanced" became two types. The fix refuses commas in session type and subtype names. The add form's
+  // "+ Add new type" and "+ Add new subtype" boxes must show the error and keep the name out of the lists; a session
+  // published afterwards must send and store no type or subtype (the fixtures delete it after the test).
+  test('ENG-87: a session type or subtype with a comma is refused and nothing is saved', async ({ page }) => {
     const id = runId();
     const title = `QA F9 type comma ${id}`;
-    const type = `QA Workshop, Advanced ${id}`;
+    const names = { type: `QA Workshop, Advanced ${id}`, subtype: `QA Level, Expert ${id}` };
     await openAddSession(page);
     await page.locator('#add-session-title').fill(title);
     await page.locator('#add-session-start-date').fill(await eventFirstDay(page));
-    // A new type is created from the type dropdown's "+ Add new type" option, which opens a small name field.
-    await page.locator('#add-event-type-selectized').click();
-    await page.locator('#session-add-tab .selectize-dropdown:visible').getByText(/add new type/i).click();
-    await page.locator('#add-session-newtype-name').fill(type);
-    await page.locator('#add-session-newtype-save').click();
+    for (const [kind, name] of Object.entries(names)) {
+      await page.locator(`#add-event-${kind}-selectized`).click();
+      await page.locator('#session-add-tab .selectize-dropdown:visible').getByText(new RegExp(`add new ${kind}`, 'i')).click();
+      await page.locator(`#add-session-new${kind}-name`).fill(name);
+      await page.locator(`#add-session-new${kind}-save`).click();
+      await expect(page.locator(`#add-session-new${kind}-savecontainer`), `A ${kind} name with a comma should be refused`)
+        .toHaveText(new RegExp(`session ${kind} names can't contain commas`, 'i'));
+      const options = await page.locator(`#add-event-${kind}`).evaluate((e) => [...(e as HTMLSelectElement).options].map((o) => o.text));
+      expect(options.filter((o) => o.includes(id)), `The refused ${kind} should not be added to the list`).toEqual([]);
+    }
     const sent = await publishNewSession(page);
-    expect(sent, 'The form did not send the type').toContain(type);
-
+    // Neither name may be sent, whole or split at the comma.
+    for (const part of Object.values(names).flatMap((n) => n.split(', '))) expect(sent, 'The form sent a refused name').not.toContain(part);
     await openEditSession(page, title);
-    // The type field keeps the stored types as the select's chosen options (a split type shows as two).
-    const types = () => page.locator('#edit-event-type').evaluate((e) => [...(e as HTMLSelectElement).selectedOptions].map((o) => o.text));
-    await expect.poll(types, { message: 'The session type was split or changed' }).toEqual([type]);
+    for (const kind of Object.keys(names)) {
+      const stored = await page.locator(`#edit-event-${kind}`).evaluate((e) => [...(e as HTMLSelectElement).selectedOptions].map((o) => o.text));
+      expect(stored.filter(Boolean), `The session should have no ${kind}`).toEqual([]);
+    }
   });
 });
 

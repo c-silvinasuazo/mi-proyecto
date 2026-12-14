@@ -1,6 +1,6 @@
 import { test, Page, Browser } from '@playwright/test';
 import { solidPng } from './people';
-import { eventClock, eventDates, eventFirstDay } from './sessions';
+import { eventClock, eventDates, eventFirstDay, setEventDates } from './sessions';
 
 // Checks for what some cases need on the eph event and don't have yet. A test that needs one calls it first: while the
 // precondition is missing it skips with the reason (shown in the report); once it's met, the test fails with "steps
@@ -55,17 +55,34 @@ export async function requirePdEvent(page: Page) {
 }
 
 // Session check-in windows and event and session feedback only open while the event is running, so those cases run on
-// an eph event of their own, EPH_LIVE_URL, whose dates include today: demofriends ran on January 31, 2018 only, and an
-// event's dates can't be changed once it has ended. Before its end date passes, move it forward (Settings -> Event
-// Details -> Edit). Setup (see .env.example): Ultra in Schedmin, self check-in and both feedback forms on. A spec that
-// uses it calls test.use(liveEvent).
+// an eph event of their own, EPH_LIVE_URL, whose dates include today (demofriends ran on January 31, 2018 only). Setup
+// (see .env.example): Ultra in Schedmin, self check-in and both feedback forms on. A spec that uses it calls
+// test.use(liveEvent).
+//
+// Saving a session makes Sched fit the event's dates to its sessions. The live event has no sessions of its own, so the
+// first session a check creates (REG-118, ENG-2641) cuts the event to that one day, and the next day it has ended: that
+// is what cut it on 2026-11-30, 2026-12-02 and 2026-12-09 (found 2026-12-14). So each run first moves its dates to today
+// through LIVE_EVENT_DAYS more days; the dates can be moved even after the event has ended.
 const liveUrl = process.env.EPH_LIVE_URL;
 export const liveEvent = liveUrl ? { baseURL: liveUrl, storageState: '.auth/eph-live.json' } : {};
+const LIVE_EVENT_DAYS = 90;
+let liveEventMoved = false;
 
 export async function requireLiveEvent(page: Page) {
   test.skip(!liveUrl, 'Needs an eph event running today: set EPH_LIVE_URL (see .env.example)');
   requireAccount('ATTENDEE');
+  await keepLiveEventRunning(page);
   await requireEventRunningToday(page);
+}
+
+// Once per run (and worker): the live event runs from today (in its time zone) for LIVE_EVENT_DAYS more days.
+async function keepLiveEventRunning(page: Page) {
+  if (liveEventMoved) return;
+  const { day } = await eventClock(page);
+  const last = new Date(`${day}T12:00:00Z`);
+  last.setUTCDate(last.getUTCDate() + LIVE_EVENT_DAYS);
+  await setEventDates(page, day, last.toISOString().slice(0, 10));
+  liveEventMoved = true;
 }
 
 export async function requireCapacityEvent(page: Page) {

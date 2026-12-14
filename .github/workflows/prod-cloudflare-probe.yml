@@ -1,0 +1,38 @@
+# Checks whether Cloudflare's bot check blocks production from GitHub's runners. Read-only and logged out: plain GET
+# requests with curl and a headless Chromium, no credentials and no attempt to get past the challenge. Runs by hand
+# from the Actions tab, and on a push to this workflow's file.
+name: prod cloudflare probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/prod-cloudflare-probe.yml']
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+    steps:
+      - name: Runner network
+        run: echo "::notice title=runner network::$(curl -s https://ipinfo.io/org)"
+      - name: curl
+        run: |
+          for u in https://sched.com/ https://sched.com/login https://qaeng2240copy.sched.com/ https://cfp.sched.com/ https://sched.com/api/; do
+            echo "::notice title=curl::$u $(curl -s -o /dev/null -D - "$u" | grep -iE '^HTTP|^cf-mitigated|^cf-ray' | tr -d '\r' | tr '\n' ' ')"
+          done
+      - name: Headless Chromium
+        run: |
+          mkdir probe && cd probe && npm init -y >/dev/null && npm i -s @playwright/test@1.64.1 >/dev/null
+          cat > probe.mjs <<'JS'
+          import { chromium } from '@playwright/test';
+          const b = await chromium.launch();
+          const p = await b.newPage();
+          for (const u of ['https://sched.com/login', 'https://qaeng2240copy.sched.com/']) {
+            const r = await p.goto(u);
+            await p.waitForTimeout(5000);
+            console.log('::notice title=chromium::' + u, 'status', r.status(), 'cf-mitigated', r.headers()['cf-mitigated'] ?? '-', 'cf-ray', r.headers()['cf-ray'] ?? '-', 'title', await p.title());
+          }
+          await b.close();
+          JS
+          node probe.mjs

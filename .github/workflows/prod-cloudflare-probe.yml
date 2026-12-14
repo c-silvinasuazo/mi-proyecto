@@ -15,13 +15,11 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
     steps:
       - name: Runner network
-        run: curl -s https://ipinfo.io/org; echo
+        run: echo "::notice title=runner network::$(curl -s https://ipinfo.io/org)"
       - name: curl
         run: |
           for u in https://sched.com/ https://sched.com/login https://qaeng2240copy.sched.com/ https://cfp.sched.com/ https://sched.com/api/; do
-            printf '%-40s ' "$u"
-            curl -s -o /dev/null -D - "$u" | grep -iE '^HTTP|^cf-mitigated|^cf-ray' | tr -d '\r' | tr '\n' ' '
-            echo
+            echo "::notice title=curl::$u $(curl -s -o /dev/null -D - "$u" | grep -iE '^HTTP|^cf-mitigated|^cf-ray' | tr -d '\r' | tr '\n' ' ')"
           done
       - name: Headless Chromium
         run: |
@@ -33,7 +31,7 @@ jobs:
           for (const u of ['https://sched.com/login', 'https://qaeng2240copy.sched.com/']) {
             const r = await p.goto(u);
             await p.waitForTimeout(5000);
-            console.log(u, 'status', r.status(), 'cf-mitigated', r.headers()['cf-mitigated'] ?? '-', 'cf-ray', r.headers()['cf-ray'] ?? '-', 'title', await p.title());
+            console.log('::notice title=chromium::' + u, 'status', r.status(), 'cf-mitigated', r.headers()['cf-mitigated'] ?? '-', 'cf-ray', r.headers()['cf-ray'] ?? '-', 'title', await p.title());
           }
           await b.close();
           JS

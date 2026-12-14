@@ -1,4 +1,5 @@
-import { APIResponse, Page, expect, test } from '@playwright/test';
+import { existsSync, statSync } from 'node:fs';
+import { APIResponse, Browser, Page, Response, expect, test } from '@playwright/test';
 
 export function requireEnv(name: string): string {
   const value = process.env[name];
@@ -84,8 +85,34 @@ export async function logInToEph(page: Page, prefix: 'EPH' | 'EPH_SPEAKER' | 'EP
 // Logs in on the main Sched login page with an email or a username.
 // The labels aren't linked to their inputs: the first textbox in the main area is
 // "Username or Email address" and the second one is "Password".
+// Cloudflare's bot check answers 403 with `cf-mitigated: challenge` and a "Just a moment..." page. The checks never try
+// to get past it: they stop with what happened (URL, status, Ray ID), which is what infrastructure needs for an exception.
+export function failOnCloudflareChallenge(response: Response | null, where: string) {
+  if (response?.headers()['cf-mitigated'] !== 'challenge') return;
+  throw new Error(
+    `Cloudflare's bot check blocked ${where}: ${response.url()} answered ${response.status()} with cf-mitigated: challenge ` +
+      `(Ray ID ${response.headers()['cf-ray'] ?? 'unknown'}). Not bypassed; the run needs a Cloudflare exception.`,
+  );
+}
+
+export const prodBaseUrl = () => process.env.SCHED_BASE_URL || 'https://sched.com';
+
+// True when a saved session file is at most a week old and still logged in: logged in, /login sends you on; logged out,
+// it stays on the login form.
+export async function savedProdSessionWorks(browser: Browser, state: string, base: string) {
+  if (!existsSync(state) || Date.now() - statSync(state).mtimeMs > 7 * 24 * 60 * 60 * 1000) return false;
+  const context = await browser.newContext({ storageState: state });
+  try {
+    const page = await context.newPage();
+    failOnCloudflareChallenge(await page.goto(`${base}/login`), 'the saved-session check');
+    return !/\/login/.test(page.url());
+  } finally {
+    await context.close();
+  }
+}
+
 export async function login(page: Page, identifier: string, password: string) {
-  await page.goto('/login');
+  failOnCloudflareChallenge(await page.goto('/login'), 'the login page');
   const main = page.getByRole('main');
   await main.getByRole('textbox').nth(0).fill(identifier);
   await main.getByRole('textbox').nth(1).fill(password);

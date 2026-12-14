@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { failOnCloudflareChallenge } from '../helpers';
 
 // Starts logged out (the run's saved session would skip the login page).
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -7,7 +8,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 // stays on the login page. Uses an email that has no account, so no real account is affected.
 test('ENG-2250 failed login keeps the "+" in the email field', async ({ page }) => {
   const email = 'suazosilvina+qa-no-account@gmail.com';
-  await page.goto('/login');
+  failOnCloudflareChallenge(await page.goto('/login'), 'the login page');
   const main = page.getByRole('main');
   await main.getByRole('textbox').nth(0).fill(email);
   await main.getByRole('textbox').nth(1).fill('not-the-password');

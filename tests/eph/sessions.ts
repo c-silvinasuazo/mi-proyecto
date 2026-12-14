@@ -33,6 +33,20 @@ export async function eventDates(page: Page) {
   return dates.get(host)!;
 }
 
+// Moves the event's dates (Settings -> Event Details -> Edit), keeping its name. Works even after the event has ended.
+export async function setEventDates(page: Page, first: string, last: string) {
+  const settings = await page.request.get('/editor/settings');
+  const name = (await settings.text()).match(/id="event-name"[^>]*value="([^"]*)"/)?.[1];
+  expect(name, 'Could not read the event\'s name in Settings').toBeTruthy();
+  const decoded = name!.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const response = await retryRequest(() => page.request.post('/editor/settings/ajax', {
+    form: { 'dates[name]': decoded, 'dates[events_start]': first, 'dates[events_end]': last },
+  }));
+  const result = await editorJson(response, 'Moving the event\'s dates');
+  expect(result.status, `Moving the event's dates failed: ${JSON.stringify(result)}`).toBe('OK');
+  dates.set(new URL(settings.url()).host, { first, last });
+}
+
 export async function eventFirstDay(page: Page) {
   return (await eventDates(page)).first;
 }

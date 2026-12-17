@@ -49,6 +49,7 @@ export class TicketCheckout {
     await this.page.getByText('Sched service fee').or(this.page.locator('text=/^QA (Full|Day) Pass$/')).first().waitFor({ timeout: 30_000 });
     // The summary's lines come in one by one; the footer comes after them.
     await this.page.getByText('Powered by').first().waitFor();
+    await this.useEventCurrency();
     const lines = (await this.page.locator('body').innerText()).split('\n').map((line) => line.trim()).filter(Boolean);
     const amounts: Record<string, number> = {};
     for (let i = 0; i < lines.length; i++) {
@@ -59,6 +60,30 @@ export class TicketCheckout {
       if (!(label in amounts)) amounts[label] = Number(amount[1].replace(/,/g, ''));
     }
     return amounts;
+  }
+
+  // Stripe may offer to pay in the buyer's own currency ("Choose currency", from the IP's country) and picks it by
+  // default: GitHub's runners are in the US, so the summary came in US dollars. The picker has two options, the buyer's
+  // currency (checked) and the event's; this picks the event's and waits until its total shows on the page.
+  private async useEventCurrency() {
+    const picker = this.page.getByText('Choose currency');
+    if (!(await picker.waitFor({ timeout: 5_000 }).then(() => true, () => false))) return;
+    for (const frame of this.page.frames()) {
+      const radios = frame.getByRole('radio');
+      if ((await radios.count()) < 2) continue;
+      // Each option shows its total ("$133.07", "CHF 111.22") in the same order as the radios. The radio inputs are
+      // hidden, so the visible total is what takes the click.
+      const totals = frame.locator('text=/^\\D{0,4}[\\d,]+\\.\\d{2}$/');
+      const options = await radios.all();
+      for (let i = 0; i < options.length; i++) {
+        if (await options[i].isChecked()) continue;
+        const total = (await totals.nth(i).innerText()).trim();
+        await totals.nth(i).click();
+        await this.page.getByText(total, { exact: true }).first().waitFor();
+        return;
+      }
+    }
+    throw new Error('Stripe showed "Choose currency" but no other currency could be picked');
   }
 }
 

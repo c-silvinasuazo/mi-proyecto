@@ -9,9 +9,20 @@ appId: ${MAESTRO_APP_ID}
     commands:
       - tapOn: "Directory"
       - tapOn: "Attendees"
+# The Android debug builds since 1.63.3 (ENG-2933) have the Directory tab too; 1.63.1 has the list under Info.
 - runFlow:
     when:
       platform: Android
+      visible: "Directory"
+    commands:
+      - tapOn: "Directory"
+      - waitForAnimationToEnd
+      - tapOn: "Attendees"
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+      notVisible: "Directory"
     commands:
       - tapOn: "Info"
       # The Info menu animates in; a tap on Attendees before it settles is lost (APP-10 stayed on Info once, 2026-11-17).

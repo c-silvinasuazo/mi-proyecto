@@ -1,6 +1,6 @@
 # REG-225 (ENG-2172): the event's speaker list in the app keeps the web's order: featured speakers first, then the
 # others by last name (MAESTRO_SPEAKER_ORDER_1 to _4, as the editor's Speakers page lists them). The list is at
-# Directory -> Speakers on iOS and Info -> Speakers on Android, and only shows while the event's directory shows
+# Directory -> Speakers on iOS and on Android builds with a Directory tab, Info -> Speakers on Android 1.63.1, and only shows while the event's directory shows
 # speakers.
 appId: ${MAESTRO_APP_ID}
 ---
@@ -10,9 +10,17 @@ appId: ${MAESTRO_APP_ID}
       platform: iOS
     commands:
       - tapOn: "Directory"
+# The Android debug builds since 1.63.3 (ENG-2933) have a Directory tab, as iOS does (ENG-2591); 1.63.1 doesn't.
 - runFlow:
     when:
       platform: Android
+      visible: "Directory"
+    commands:
+      - tapOn: "Directory"
+- runFlow:
+    when:
+      platform: Android
+      notVisible: "Directory"
     commands:
       - tapOn: "Info"
 # The menu animates in; a tap on Speakers before it settles is lost (as with Attendees in APP-10).

@@ -364,10 +364,10 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
     await requireTicketPayments(page);
     requireCompletedPurchases();
     await requireGuestInvoiceCheckout(page);
-    // Found on the QA eph on 2026-12-21, to be confirmed: on the registration form "Pay by Invoice" does nothing (no
-    // request is sent; "Pay Now" goes to Stripe), so a logged-in attendee can't register and pay by invoice, and the
-    // card path is manual (hCaptcha). Remove this line once it works; the steps below are recorded.
-    test.fixme(true, 'Pay by Invoice does nothing on the registration form (found 2026-12-21, to be confirmed)');
+    // Found on the QA eph on 2026-12-21: for a logged-in attendee the picker's steps list the registration form twice
+    // (TICKET_PICKER, REGISTRATION_FORM, REGISTRATION_FORM, INVOICE_INFO_FORM), so the first "Pay by Invoice" only
+    // moves to the second copy of the form and seems to do nothing. Remove this line once it's fixed.
+    test.fixme(true, 'Pay by Invoice needs two clicks on the registration form: the steps repeat the form (2026-12-21)');
     await removeAttendee(page);
     try {
       const attendee = await newPage({ baseURL, storageState: LOGGED_OUT });
@@ -412,14 +412,14 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   });
 
   // REG-203, "sold out" only when true (ENG-589 is open): a ticket with one unit should be sold out once that unit is
-  // bought, while the Day Pass (no limit) isn't. Found on the QA eph on 2026-12-21, to be confirmed: after a guest buys
-  // the only unit by invoice (unpaid), the editor counts it (Net 1 of 1) but the picker still offers the ticket.
+  // bought, while the Day Pass (no limit) isn't. Found on the QA eph on 2026-12-21: after a guest buys the only unit by
+  // invoice (unpaid) the picker still offers it, and a second guest could buy it too (editor: Sold 2, Qty 1).
   test('REG-203: "sold out" only when true', async ({ page, newPage, baseURL }) => {
     test.slow();
     await requireTicketPayments(page);
     requireCompletedPurchases();
     await requireGuestInvoiceCheckout(page);
-    test.fixme(true, 'A ticket whose only unit has an unpaid invoice is still offered (found 2026-12-21, to be confirmed)');
+    test.fixme(true, 'A ticket bought by unpaid invoice still counts as available: Qty 1 sold twice (2026-12-21)');
     const name = `QA Limited ${runId()}`;
     const listed = (ticket: string) => page.locator('.ticket').filter({ has: page.locator('.ticket__title', { hasText: ticket }) });
     const checkout = new TicketCheckout(page);

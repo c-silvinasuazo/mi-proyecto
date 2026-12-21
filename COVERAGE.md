@@ -136,8 +136,8 @@ fails with "steps not recorded yet", so it gets written against the real screens
 | TC-F10-04 (written in full) | eph/f10-control-panel | the import queue isn't processing |
 | REG-221 | eph/feedback-profiles | spreadsheet exports come back empty on eph (blocker #3 in ENG-2832); runs on the live event |
 | REG-223 | eph/feedback-profiles | sponsor levels are 8 fixed slots that can only be renamed, also on Ultra (checked 2026-11-25): how a level was created and deleted in production (2026-11-03) is to confirm |
-| REG-205 / REG-006, attendee side (steps recorded) | eph/f4-payments | fixme: "Pay by Invoice" does nothing on the registration form, so a logged-in attendee can't register and pay by invoice (found on the QA eph 2026-12-21, to be confirmed); paying by card is manual |
-| REG-203, "sold out" only when true / TC-F4-05 (steps recorded) | eph/f4-payments | fixme: a ticket whose only unit has an unpaid invoice is still offered (found on the QA eph 2026-12-21, to be confirmed; ENG-589 is open) |
+| REG-205 / REG-006, attendee side (steps recorded) | eph/f4-payments | fixme: for a logged-in attendee the steps repeat the registration form, so "Pay by Invoice" needs two clicks (found on the QA eph 2026-12-21); paying by card is manual |
+| REG-203, "sold out" only when true / TC-F4-05 (steps recorded) | eph/f4-payments | fixme: unpaid invoice orders don't count against the quantity, so a Qty 1 ticket was sold twice (found on the QA eph 2026-12-21; not ENG-589, which is the opposite) |
 | REG-001 / TC-F4-01 | eph/f4-payments | 👤 fixme: the card payment goes through Stripe Checkout (invisible hCaptcha) and the order email isn't readable on eph; checked by hand on the QA eph 2026-12-21 |
 | REG-002/003 / TC-F4-02, TC-F4-09 | eph/f4-payments | 👤 fixme: Manage Tickets comes only as a link in the order email, and there is no email on eph |
 | TC-F4-07 (declined card) | eph/f4-payments | fixme: paying goes through Stripe Checkout, which loads an invisible hCaptcha |

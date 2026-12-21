@@ -211,9 +211,9 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   });
 
   // REG-004 (ENG-100): a sales start in the future is saved, the ticket shows "Not On Sale" in the editor and isn't
-  // offered on the public site; with no start date it's on sale again. Sold out (TC-F4-05, ENG-589) needs a completed
-  // purchase, which needs the payment webhook eph doesn't have (ENG-2832): still to record.
-  test('REG-004: ticket sales dates are saved and respected (TC-F4-05 sold out still to record)', async ({ page }) => {
+  // offered on the public site; with no start date it's on sale again. Sold out (TC-F4-05, ENG-589) is the
+  // REG-203 "sold out only when true" case below.
+  test('REG-004: ticket sales dates are saved and respected', async ({ page }) => {
     // Three ticket saves and three ticket list reloads: about 80 seconds on the QA eph.
     test.slow();
     await requireTicketPayments(page);
@@ -411,10 +411,10 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
     }
   });
 
-  // REG-203, "sold out" only when true (ENG-589 is open): a ticket with one unit should be sold out once that unit is
+  // REG-203 / TC-F4-05, "sold out" only when true (ENG-589 is open): a ticket with one unit should be sold out once that unit is
   // bought, while the Day Pass (no limit) isn't. Found on the QA eph on 2026-12-21: after a guest buys the only unit by
   // invoice (unpaid) the picker still offers it, and a second guest could buy it too (editor: Sold 2, Qty 1).
-  test('REG-203: "sold out" only when true', async ({ page, newPage, baseURL }) => {
+  test('REG-203 / TC-F4-05: "sold out" only when true', async ({ page, newPage, baseURL }) => {
     test.slow();
     await requireTicketPayments(page);
     requireCompletedPurchases();

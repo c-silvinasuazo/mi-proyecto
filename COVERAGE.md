@@ -68,7 +68,7 @@ Status: ✅ automated · 🟡 placeholder (`test.fixme`, to record) · 👤 stay
 | ENG-2884 / TC-F4-16: a passed-on fee is taxed; with the fee absorbed there's no fee line and only tickets are taxed | eph/eng-2884-vat | ✅ |
 | ENG-2884 / TC-F4-17: CAD, GBP, AUD and USD events ignore the new IDs (no notice, no tax) | eph/eng-2884-vat | ✅ |
 | REG-204 / SCH-16 / TC-F4-04: price, fee and currency match in the editor, ticket picker, cart and Stripe | eph/f4-payments | ✅ |
-| REG-004: a future sales start is saved, shows "Not On Sale" and isn't offered | eph/f4-payments | ✅ (sold out, TC-F4-05, needs a completed purchase) |
+| REG-004: a future sales start is saved, shows "Not On Sale" and isn't offered | eph/f4-payments | ✅ (sold out, TC-F4-05, is the REG-203 case) |
 | REG-202 / TC-F4-03 (ENG-266): editing a coupon's end date keeps its ticket; the code takes 20% off that ticket only | eph/f4-payments | ✅ (applying a code reprices the tickets and empties the cart) |
 | REG-005 (ENG-1005, ENG-1420): a four-line ticket message shows in full, not covering the pay button | eph/f4-payments | ✅ |
 | REG-006 / TC-F4-06 (ENG-1059): a guest who pays by invoice gets the order confirmation and shows under Guest Buyers with the ticket (paying the invoice in Stripe stays manual) | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |

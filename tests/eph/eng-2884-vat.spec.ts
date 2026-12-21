@@ -193,7 +193,8 @@ test.describe('ENG-2884 VAT at checkout (needs the eph payments event)', () => {
   // them. The event has none of those taxes set up, so its own tax is none: no notice and no tax line. Leaves the
   // currency as it was.
   test('TC-F4-17 / ENG-2884: CAD/GBP/AUD/USD events with the new IDs filled charge only their own tax', async ({ page }) => {
-    test.slow();
+    // Four currency saves and four Stripe pages: over four minutes on the QA eph, so test.slow() (270 s) isn't enough.
+    test.setTimeout(480_000);
     await requireTicketPayments(page);
     const checkout = new TicketCheckout(page);
     const before = await setCurrency(page, 'cad');
@@ -217,11 +218,13 @@ test.describe('ENG-2884 VAT at checkout (needs the eph payments event)', () => {
     stepsNotRecordedYet();
   });
 
-  // TC-F4-19
+  // TC-F4-19: needs an order placed while the event has no tax IDs, then both IDs saved in Schedmin, and the earlier
+  // order's amount read back in Stripe.
+  // eslint-disable-next-line playwright/expect-expect -- listed so the report shows the case and why it's manual
   test('TC-F4-19 / ENG-2884: orders created before the IDs were saved keep their amount', async ({ page }) => {
     await requireTicketPayments(page);
     requireCompletedPurchases();
-    stepsNotRecordedYet();
+    test.fixme(true, 'Manual for now: the earlier order\'s amount is read in the Stripe Dashboard of the event\'s connected account, which needs its Stripe login');
   });
 
   // TC-F4-20 (M14)
@@ -239,10 +242,11 @@ test.describe('ENG-2884 VAT at checkout (needs the eph payments event)', () => {
   });
 
   // TC-F4-24: in the ticket's scope, without an acceptance criterion yet.
+  // eslint-disable-next-line playwright/expect-expect -- listed so the report shows the case and why it's manual
   test('TC-F4-24 / ENG-2884: an invoice shows the VAT line and the organizer\'s VAT number', async ({ page }) => {
     await requireTicketPayments(page);
     requireCompletedPurchases();
-    stepsNotRecordedYet();
+    test.fixme(true, 'Manual: the invoice is read in the Stripe Dashboard of the event\'s connected account, which needs its Stripe login (checked by hand on 2026-11-26, ENG-2790)');
   });
 
   // TC-F4-22 (M10)

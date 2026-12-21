@@ -118,11 +118,20 @@ export async function requireTicketPayments(page: Page) {
   test.skip(registrationOff > 0, 'Registration isn\'t on for the payments event ("Enable Registration to sell tickets"): give the registration form an intro text and turn on "Enable Sched Registration"');
 }
 
-// Stripe test payments don't complete the order on eph (blocker #17 in ENG-2832): the buyer stays under Incomplete
-// Registrations and Registrants stays empty. Cases that need a completed purchase skip until then; once a test purchase
-// completes on the payments event, set EPH_PURCHASES_COMPLETE=1 and they fail with "steps not recorded yet".
+// Stripe test payments didn't complete the order on eph (blocker #17 in ENG-2832) until the Stripe webhook mock
+// (ENG-2975, merged 2026-12-21): after paying, eph asks Stripe test mode for the order and completes it itself. Cases
+// that need a completed purchase skip until EPH_PURCHASES_COMPLETE=1 says the eph they run on has the mock.
 export function requireCompletedPurchases() {
-  test.skip(!process.env.EPH_PURCHASES_COMPLETE, 'Needs a completed purchase: Stripe test payments don\'t complete the order on eph (blocker #17 in ENG-2832); set EPH_PURCHASES_COMPLETE=1 once they do');
+  test.skip(!process.env.EPH_PURCHASES_COMPLETE, 'Needs a completed purchase: set EPH_PURCHASES_COMPLETE=1 on an eph with the Stripe mock (ENG-2975, blocker #17 in ENG-2832)');
+}
+
+// Purchases that must complete are paid by invoice, which needs no card, so the payments event needs "Enable guest
+// checkout" and "Enable Pay by Invoice" on (Registration -> Payments).
+export async function requireGuestInvoiceCheckout(page: Page) {
+  await page.goto('/editor/registration/payments');
+  const off = async (name: string) => !(await page.locator(`input[name="${name}"]`).isChecked());
+  test.skip(await off('guest_checkout'), 'Guest checkout is off on the payments event (Registration -> Payments -> "Enable guest checkout")');
+  test.skip(await off('fee[pay_by_invoice]'), 'Pay by Invoice is off on the payments event (Registration -> Payments -> "Enable Pay by Invoice")');
 }
 
 // A second eph event that sells with Stripe, with a different VAT rate from the payments event (TC-F4-18).

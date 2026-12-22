@@ -1,6 +1,6 @@
 import { BrowserContextOptions, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { paymentsEvent, requireCompletedPurchases, requireGuestInvoiceCheckout, requireTicketPayments } from './preconditions';
+import { paymentsEvent, requireCompletedPurchases, requireGuestInvoiceCheckout, requireTicketPayments, requireTicketSoldOutByCard, SOLD_OUT_TICKET } from './preconditions';
 import { TicketCheckout } from './pages/ticket-checkout';
 import { logInToEph, requireEnv, runId } from '../helpers';
 
@@ -211,8 +211,7 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   });
 
   // REG-004 (ENG-100): a sales start in the future is saved, the ticket shows "Not On Sale" in the editor and isn't
-  // offered on the public site; with no start date it's on sale again. Sold out (TC-F4-05, ENG-589) is the
-  // REG-203 "sold out only when true" case below.
+  // offered on the public site; with no start date it's on sale again. Sold out (TC-F4-05) has its own cases below.
   test('REG-004: ticket sales dates are saved and respected', async ({ page }) => {
     // Three ticket saves and three ticket list reloads: about 80 seconds on the QA eph.
     test.slow();
@@ -411,26 +410,55 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
     }
   });
 
-  // REG-203 / TC-F4-05, "sold out" only when true (ENG-589 is open): a ticket with one unit should be sold out once that unit is
-  // bought, while the Day Pass (no limit) isn't. Found on the QA eph on 2026-12-21: after a guest buys the only unit by
-  // invoice (unpaid) the picker still offers it, and a second guest could buy it too (editor: Sold 2, Qty 1).
-  test('REG-203 / TC-F4-05: "sold out" only when true', async ({ page, newPage, baseURL }) => {
+  // TC-F4-05 (ENG-2989, closed as intended on 2026-12-22): unpaid invoice orders don't reserve stock by design, so a
+  // ticket with Quantity 1 can be bought again by invoice while the first invoice is unpaid.
+  test('TC-F4-05: an unpaid invoice order does not reserve the ticket', async ({ page, newPage, baseURL }) => {
     test.slow();
     await requireTicketPayments(page);
     requireCompletedPurchases();
     await requireGuestInvoiceCheckout(page);
-    test.fixme(true, 'A ticket bought by unpaid invoice still counts as available: Qty 1 sold twice (2026-12-21)');
     const name = `QA Limited ${runId()}`;
-    const listed = (ticket: string) => page.locator('.ticket').filter({ has: page.locator('.ticket__title', { hasText: ticket }) });
-    const checkout = new TicketCheckout(page);
     try {
       await addTicket(page, name, 1, 5);
-      await guestBuysByInvoice(newPage, baseURL!, name, guestEmail('soldout'));
-      await checkout.open();
-      await expect(listed(name).locator('.quantity-input'), 'The ticket whose only unit was bought should be sold out').not.toHaveAttribute('data-ticket-sold-out', '');
-      await expect(listed(DAY_PASS).locator('.quantity-input'), 'A ticket with no limit should not be sold out').toHaveAttribute('data-ticket-sold-out', '');
+      for (const tag of ['unpaid1', 'unpaid2']) {
+        const email = guestEmail(tag);
+        expect(await guestBuysByInvoice(newPage, baseURL!, name, email), 'Both invoice orders should complete').toContain(email);
+      }
+      await page.goto('/editor/registration/tickets');
+      await expect(ticketRow(page, name).locator('td.ticketstatus .label'), 'With only unpaid invoices the ticket should stay on sale').toHaveText('On Sale');
     } finally {
       await deleteTicket(page, name);
+    }
+  });
+
+  // REG-203 / TC-F4-05: the sold-out limit applies to paid orders. The only unit of SOLD_OUT_TICKET was bought by card:
+  // the picker marks it "Sold out!", and a buyer whose page is from before the sale is refused on placing the order, by
+  // invoice and by card. The page may take a while to show the mark (seen on 2026-12-22), so that buyer is a real case.
+  test('REG-203 / TC-F4-05: a ticket sold out by a card order is refused, by invoice and by card', async ({ page, newPage, baseURL }) => {
+    test.slow();
+    await requireTicketPayments(page);
+    requireCompletedPurchases();
+    await requireGuestInvoiceCheckout(page);
+    await requireTicketSoldOutByCard(page);
+    const picker = new TicketCheckout(page);
+    await picker.open();
+    const listed = (ticket: string) => page.locator('.ticket').filter({ has: page.locator('.ticket__title', { hasText: ticket }) });
+    await expect(listed(SOLD_OUT_TICKET).locator('.ticket__title'), 'The picker should mark the ticket').toContainText('Sold out!');
+    await expect(listed(SOLD_OUT_TICKET).locator('.increment-button'), 'A sold-out ticket can\'t be added').toBeDisabled();
+    await expect(listed(DAY_PASS).locator('.ticket__title'), 'A ticket with units left should not be marked').not.toContainText('Sold out!');
+
+    const orders = {
+      invoice: (checkout: TicketCheckout) => checkout.sendInvoice(),
+      card: (checkout: TicketCheckout) => checkout.payButton.click(),
+    };
+    for (const [method, placeOrder] of Object.entries(orders)) {
+      const checkout = new TicketCheckout(await newPage({ baseURL, storageState: LOGGED_OUT }));
+      await checkout.loadFromBeforeSoldOut();
+      await checkout.open();
+      await checkout.add(SOLD_OUT_TICKET);
+      await checkout.continueAsGuest('QA Sold Out Guest', guestEmail(`soldout-${method}`));
+      await placeOrder(checkout);
+      await expect(checkout.soldOutMessage, `Buying a sold-out ticket by ${method} should be refused`).toBeVisible({ timeout: 60_000 });
     }
   });
 

@@ -62,10 +62,23 @@ export class TicketCheckout {
     await this.box.locator('input[name=guest-email]:visible').fill(email);
   }
 
+  // Serves the event page as it was before its tickets sold out: the page's HTML carries each ticket's sold-out flag,
+  // which disables its + button. Nothing else changes, and the server still decides on the order.
+  async loadFromBeforeSoldOut() {
+    await this.page.route((url) => url.pathname === '/', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('data-ticket-sold-out="1"', 'data-ticket-sold-out=""') });
+    });
+  }
+
+  // What the checkout answers when the order asks for more units than are left.
+  get soldOutMessage() {
+    return this.box.getByText('Ticket has sold out. Please select a different one.', { exact: true });
+  }
+
   // Pay by Invoice from the current step, fills the invoice form (a Swiss company; name and email come from the
-  // previous step or the profile) and sends it. The order then completes on eph through the Stripe mock (ENG-2975)
-  // after "Verifying the purchase with Stripe...". Returns the window's text once it's done.
-  async payByInvoice() {
+  // previous step or the profile) and sends it.
+  async sendInvoice() {
     await this.box.getByRole('button', { name: 'Pay by Invoice' }).click();
     // From the registration form the answers are saved first, which takes a while on eph.
     await expect(this.box.getByText('Invoice information'), 'The invoice form did not open').toBeVisible({ timeout: 60_000 });
@@ -79,6 +92,12 @@ export class TicketCheckout {
     await field('address_city').fill('Zurich');
     await field('address_zip').fill('8001');
     await this.box.getByRole('button', { name: 'Send Invoice' }).click();
+  }
+
+  // Sends the invoice and waits for the order: it completes on eph through the Stripe mock (ENG-2975) after "Verifying
+  // the purchase with Stripe...". Returns the window's text once it's done.
+  async payByInvoice() {
+    await this.sendInvoice();
     const done = this.page.locator('.sc-lightbox:visible', { hasText: /Thank you for your order|was successful/ }).first();
     await expect(done, 'The invoice order did not complete (Stripe mock, ENG-2975)').toBeVisible({ timeout: 120_000 });
     return done.innerText();

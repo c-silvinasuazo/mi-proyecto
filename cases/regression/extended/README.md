@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | [REG-201](REG-201-guest-transfer-sends-well-formatted-confirmation-emails.md) | Guest transfer sends well-formatted confirmation emails |  | partial | 👤 manual |
 | [REG-202](REG-202-editing-a-coupon-doesn-t-reset-its-tickets.md) | Editing a coupon doesn't reset its tickets |  | passed | 🟡 placeholder |
-| [REG-203](REG-203-deleted-tickets-are-hidden-sold-out-only-when-true.md) | Deleted tickets are hidden; "sold out" only when true |  | passed | 🟡 placeholder |
+| [REG-203](REG-203-deleted-tickets-are-hidden-sold-out-only-when-true.md) | Deleted tickets are hidden; "sold out" only when true |  | passed | ✅ automated |
 | [REG-204](REG-204-price-and-currency-match-between-backend-and-checkout.md) | Price and currency match between backend and checkout |  | passed | 🟡 placeholder |
 | [REG-205](REG-205-the-purchased-ticket-appears-in-the-profile.md) | The purchased ticket appears in the profile |  | passed | 🟡 placeholder |
 | [REG-206](REG-206-custom-form-fields-show-and-save.md) | Custom form fields show and save |  | passed | 🟡 placeholder |

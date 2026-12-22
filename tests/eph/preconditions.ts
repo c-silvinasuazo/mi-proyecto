@@ -134,6 +134,18 @@ export async function requireGuestInvoiceCheckout(page: Page) {
   test.skip(await off('fee[pay_by_invoice]'), 'Pay by Invoice is off on the payments event (Registration -> Payments -> "Enable Pay by Invoice")');
 }
 
+// A ticket with Quantity 1 whose only unit was bought by card, for the sold-out limit (REG-203 / TC-F4-05): only paid
+// orders count against the quantity (ENG-2989). The card payment goes through Stripe Checkout (invisible hCaptcha), so
+// it's made once by hand, and the ticket and its order stay on the payments event.
+export const SOLD_OUT_TICKET = 'QA Sold Out by Card';
+export async function requireTicketSoldOutByCard(page: Page) {
+  await page.goto('/editor/registration/tickets');
+  const row = page.locator('#ticketlist tr').filter({ has: page.locator('td.ticketname', { hasText: SOLD_OUT_TICKET }) });
+  test.skip((await row.count()) === 0, `Needs a ticket "${SOLD_OUT_TICKET}" with Quantity 1 on the payments event, bought once by card by hand (test card 4242)`);
+  const status = (await row.locator('td.ticketstatus .label').innerText()).trim();
+  test.skip(status !== 'Sold Out', `"${SOLD_OUT_TICKET}" is "${status}" in the editor: buy its only unit once by card by hand (test card 4242)`);
+}
+
 // A second eph event that sells with Stripe, with a different VAT rate from the payments event (TC-F4-18).
 export function requireSecondPaymentsEvent() {
   test.skip(!process.env.EPH_PAYMENTS2_URL, 'Needs a second eph event with Stripe and a different VAT rate: set EPH_PAYMENTS2_URL (see .env.example)');

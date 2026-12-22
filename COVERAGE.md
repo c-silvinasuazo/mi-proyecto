@@ -68,12 +68,14 @@ Status: ✅ automated · 🟡 placeholder (`test.fixme`, to record) · 👤 stay
 | ENG-2884 / TC-F4-16: a passed-on fee is taxed; with the fee absorbed there's no fee line and only tickets are taxed | eph/eng-2884-vat | ✅ |
 | ENG-2884 / TC-F4-17: CAD, GBP, AUD and USD events ignore the new IDs (no notice, no tax) | eph/eng-2884-vat | ✅ |
 | REG-204 / SCH-16 / TC-F4-04: price, fee and currency match in the editor, ticket picker, cart and Stripe | eph/f4-payments | ✅ |
-| REG-004: a future sales start is saved, shows "Not On Sale" and isn't offered | eph/f4-payments | ✅ (sold out, TC-F4-05, is the REG-203 case) |
+| REG-004: a future sales start is saved, shows "Not On Sale" and isn't offered | eph/f4-payments | ✅ |
 | REG-202 / TC-F4-03 (ENG-266): editing a coupon's end date keeps its ticket; the code takes 20% off that ticket only | eph/f4-payments | ✅ (applying a code reprices the tickets and empties the cart) |
 | REG-005 (ENG-1005, ENG-1420): a four-line ticket message shows in full, not covering the pay button | eph/f4-payments | ✅ |
 | REG-006 / TC-F4-06 (ENG-1059): a guest who pays by invoice gets the order confirmation and shows under Guest Buyers with the ticket (paying the invoice in Stripe stays manual) | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |
 | REG-017 / TC-F4-08 (ENG-2281): a guest checkout left on the Stripe page, with an email that already has a ticket, gives that browser "Incomplete Order" and no access to the ticket, also with ?guest_restored=1 | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |
 | REG-203 (ENG-1297, part): a deleted ticket is no longer offered | eph/f4-payments | ✅ |
+| TC-F4-05 (ENG-2989): unpaid invoice orders don't reserve stock by design, so a Quantity 1 ticket can be bought again by invoice | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |
+| REG-203 / TC-F4-05: the sold-out limit applies to paid orders: once a card order took the only unit, the picker marks the ticket "Sold out!" and a buyer whose page is from before the sale is refused, by invoice and by card | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1; the ticket "QA Sold Out by Card" was bought once by hand) |
 | REG-101 / TC-F6-01 (ENG-1779): a logged-out visitor is offered Sign Up and Log In; required and conditional questions work; registering completes | eph/f6-registration | ✅ (registration event; the file question and signing up stay manual) |
 | REG-206: the custom answers, the conditional one included, show in the registrant's Registration tab | eph/f6-registration | ✅ (the Registrants export stays manual: exports are empty on eph) |
 | REG-207 / ENG-2169: a completed registrant isn't listed under Incomplete Registrations | eph/f6-registration | ✅ |
@@ -137,7 +139,6 @@ fails with "steps not recorded yet", so it gets written against the real screens
 | REG-221 | eph/feedback-profiles | spreadsheet exports come back empty on eph (blocker #3 in ENG-2832); runs on the live event |
 | REG-223 | eph/feedback-profiles | sponsor levels are 8 fixed slots that can only be renamed, also on Ultra (checked 2026-11-25): how a level was created and deleted in production (2026-11-03) is to confirm |
 | REG-205 / REG-006, attendee side (steps recorded) | eph/f4-payments | fixme: for a logged-in attendee the steps repeat the registration form, so "Pay by Invoice" needs two clicks (found on the QA eph 2026-12-21); paying by card is manual |
-| REG-203, "sold out" only when true / TC-F4-05 (steps recorded) | eph/f4-payments | fixme: unpaid invoice orders don't count against the quantity, so a Qty 1 ticket was sold twice (found on the QA eph 2026-12-21; not ENG-589, which is the opposite) |
 | REG-001 / TC-F4-01 | eph/f4-payments | 👤 fixme: the card payment goes through Stripe Checkout (invisible hCaptcha) and the order email isn't readable on eph; checked by hand on the QA eph 2026-12-21 |
 | REG-002/003 / TC-F4-02, TC-F4-09 | eph/f4-payments | 👤 fixme: Manage Tickets comes only as a link in the order email, and there is no email on eph |
 | TC-F4-07 (declined card) | eph/f4-payments | fixme: paying goes through Stripe Checkout, which loads an invisible hCaptcha |

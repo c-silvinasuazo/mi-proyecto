@@ -4,24 +4,26 @@ title: Sold out
 flow: F4 — Ticket payments
 type: Edge
 env: dev2
-bugs: [ENG-589]
+bugs: [ENG-589, ENG-2989]
 last_run: passed
-automation: 🟡 placeholder — `tests/eph/f4-payments.spec.ts` (skips until eph has Stripe test mode, ENG-2832)
+automation: ✅ automated — `tests/eph/f4-payments.spec.ts` (needs EPH_PURCHASES_COMPLETE=1 and the "QA Sold Out by Card" ticket, bought once by card by hand)
 ---
 
 # TC-F4-05 — Sold out
 
 ## Steps
 
-Buy the only stock-1 ticket
+1. Buy a Quantity 1 ticket by invoice and leave the invoice unpaid, then buy it again by invoice as another buyer.
+2. Buy the only unit of a Quantity 1 ticket by card, then try to buy it as another buyer, by invoice and by card.
 
 ## Expected result
 
-"Sold out" only when true (ENG-589)
+1. Both invoice orders complete: unpaid invoice orders don't reserve stock by design (ENG-2989, closed as intended on 2026-12-22).
+2. The picker marks the ticket "Sold out!" (it may take a while), and a buyer whose page is from before the sale is refused with "Ticket has sold out. Please select a different one.": the sold-out limit applies to paid orders.
 
 ## Automation
 
-🟡 placeholder — `tests/eph/f4-payments.spec.ts` (skips until eph has Stripe test mode, ENG-2832)
+✅ automated — `tests/eph/f4-payments.spec.ts` (needs EPH_PURCHASES_COMPLETE=1 and the "QA Sold Out by Card" ticket, bought once by card by hand)
 
 ## Last run
 

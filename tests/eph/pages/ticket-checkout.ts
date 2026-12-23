@@ -2,7 +2,7 @@ import { expect, Page } from '@playwright/test';
 
 // The event site's ticket picker ("Reserve Tickets") and the Stripe Checkout page it sends the buyer to. The tests read
 // the Stripe page and stop there, without paying: it already shows every line and the tax, and an unpaid session
-// expires on its own.
+// expires on its own. Orders that must complete are paid by invoice, which needs no card (see payByInvoice).
 export class TicketCheckout {
   constructor(readonly page: Page) {}
 
@@ -16,10 +16,14 @@ export class TicketCheckout {
     const reserve = this.page.getByRole('button', { name: 'Reserve Tickets' }).first();
     const back = this.page.getByRole('button', { name: 'Back to event' });
     const pending = this.page.locator('#pending-fulfillment-modal');
+    // For a logged-in attendee who hasn't registered yet the picker opens by itself, and then covers Reserve Tickets.
+    const shownAlready = this.page.locator('.sc-lightbox:visible .ticket').first();
+    await this.page.waitForLoadState('load');
     for (let attempt = 0; attempt < 3; attempt++) {
+      if (await shownAlready.isVisible()) return;
       if (await pending.isVisible()) await pending.getByRole('button', { name: 'Back to event' }).click({ timeout: 60_000 });
       else if (await back.isVisible()) await back.click();
-      await reserve.click();
+      await reserve.click({ timeout: 10_000 }).catch(() => {});
       const shown = await Promise.race([
         this.page.locator('.ticket').first().waitFor({ timeout: 10_000 }).then(() => 'tickets'),
         back.waitFor({ timeout: 10_000 }).then(() => 'incomplete'),
@@ -40,11 +44,70 @@ export class TicketCheckout {
     return this.page.locator('.sc-summary__note');
   }
 
+  // The checkout window (picker, guest step, registration and invoice forms).
+  get box() {
+    return this.page.locator('.sc-lightbox:visible').first();
+  }
+
+  // The button that sends the buyer to Stripe: "Place Order", or "Pay Now" when the event also offers Pay by Invoice.
+  get payButton() {
+    return this.box.getByRole('button', { name: /^(Place Order|Pay Now)$/ });
+  }
+
+  // From the picker of a logged-out visitor: Next, then "Buying for Others" -> Continue as Guest with a name and email.
+  async continueAsGuest(name: string, email: string) {
+    await this.box.getByRole('button', { name: 'Next', exact: true }).click();
+    await this.box.getByRole('button', { name: 'Continue as Guest' }).click();
+    await this.box.locator('input[name=guest-name]:visible').fill(name);
+    await this.box.locator('input[name=guest-email]:visible').fill(email);
+  }
+
+  // Serves the event page as it was before its tickets sold out: the page's HTML carries each ticket's sold-out flag,
+  // which disables its + button. Nothing else changes, and the server still decides on the order.
+  async loadFromBeforeSoldOut() {
+    await this.page.route((url) => url.pathname === '/', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('data-ticket-sold-out="1"', 'data-ticket-sold-out=""') });
+    });
+  }
+
+  // What the checkout answers when the order asks for more units than are left.
+  get soldOutMessage() {
+    return this.box.getByText('Ticket has sold out. Please select a different one.', { exact: true });
+  }
+
+  // Pay by Invoice from the current step, fills the invoice form (a Swiss company; name and email come from the
+  // previous step or the profile) and sends it.
+  async sendInvoice() {
+    await this.box.getByRole('button', { name: 'Pay by Invoice' }).click();
+    // From the registration form the answers are saved first, which takes a while on eph.
+    await expect(this.box.getByText('Invoice information'), 'The invoice form did not open').toBeVisible({ timeout: 60_000 });
+    const field = (name: string) => this.box.locator(`[name=__invoiceInfo__${name}]:visible`);
+    // An empty purchase order number makes the page ask for confirmation, so one is always given.
+    await field('po_number').fill('QA-PO-1');
+    await field('company').fill('QA Invoice Co');
+    await field('vat_number').fill('CHE-116.281.710 MWST');
+    await field('address_country').fill('Switzerland');
+    await field('address_line1').fill('Bahnhofstrasse 1');
+    await field('address_city').fill('Zurich');
+    await field('address_zip').fill('8001');
+    await this.box.getByRole('button', { name: 'Send Invoice' }).click();
+  }
+
+  // Sends the invoice and waits for the order: it completes on eph through the Stripe mock (ENG-2975) after "Verifying
+  // the purchase with Stripe...". Returns the window's text once it's done.
+  async payByInvoice() {
+    await this.sendInvoice();
+    const done = this.page.locator('.sc-lightbox:visible', { hasText: /Thank you for your order|was successful/ }).first();
+    await expect(done, 'The invoice order did not complete (Stripe mock, ENG-2975)').toBeVisible({ timeout: 120_000 });
+    return done.innerText();
+  }
+
   // Places the order and reads the Stripe Checkout summary: each label's amount in the event's currency (Subtotal,
   // Fee, the tax line such as "VAT (8.1%)", Total due, and the tickets). With no tax Stripe shows no Subtotal or
   // Total due lines, only the big total. The page is in English because the test browser is.
   async stripeSummary(): Promise<Record<string, number>> {
-    await this.page.getByRole('button', { name: 'Place Order' }).click();
+    await this.payButton.click();
     await this.page.waitForURL(/checkout\.stripe\.com/, { timeout: 60_000 });
     await this.page.getByText('Sched service fee').or(this.page.locator('text=/^QA (Full|Day) Pass$/')).first().waitFor({ timeout: 30_000 });
     // The summary's lines come in one by one; the footer comes after them.

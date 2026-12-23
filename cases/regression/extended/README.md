@@ -6,7 +6,7 @@
 | [REG-202](REG-202-editing-a-coupon-doesn-t-reset-its-tickets.md) | Editing a coupon doesn't reset its tickets |  | passed | 🟡 placeholder |
 | [REG-203](REG-203-deleted-tickets-are-hidden-sold-out-only-when-true.md) | Deleted tickets are hidden; "sold out" only when true |  | passed | ✅ automated |
 | [REG-204](REG-204-price-and-currency-match-between-backend-and-checkout.md) | Price and currency match between backend and checkout |  | passed | 🟡 placeholder |
-| [REG-205](REG-205-the-purchased-ticket-appears-in-the-profile.md) | The purchased ticket appears in the profile |  | passed | 🟡 placeholder |
+| [REG-205](REG-205-the-purchased-ticket-appears-in-the-profile.md) | The purchased ticket appears in the profile |  | passed | ✅ automated |
 | [REG-206](REG-206-custom-form-fields-show-and-save.md) | Custom form fields show and save |  | passed | 🟡 placeholder |
 | [REG-207](REG-207-the-incomplete-registrations-count-is-right.md) | The incomplete registrations count is right |  | passed | 🟡 placeholder |
 | [REG-208](REG-208-multi-day-dates-don-t-change-when-editing.md) | Multi-day dates don't change when editing |  | passed | ✅ automated |

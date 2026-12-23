@@ -72,6 +72,7 @@ Status: ✅ automated · 🟡 placeholder (`test.fixme`, to record) · 👤 stay
 | REG-202 / TC-F4-03 (ENG-266): editing a coupon's end date keeps its ticket; the code takes 20% off that ticket only | eph/f4-payments | ✅ (applying a code reprices the tickets and empties the cart) |
 | REG-005 (ENG-1005, ENG-1420): a four-line ticket message shows in full, not covering the pay button | eph/f4-payments | ✅ |
 | REG-006 / TC-F4-06 (ENG-1059): a guest who pays by invoice gets the order confirmation and shows under Guest Buyers with the ticket (paying the invoice in Stripe stays manual) | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |
+| REG-205 / REG-006, attendee side (ENG-232, ENG-291, ENG-2983): a logged-in attendee registers and pays by invoice with one click on "Pay by Invoice"; their profile names the ticket and they show under Registrants, invoice unpaid | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1; paying by card is manual) |
 | REG-017 / TC-F4-08 (ENG-2281): a guest checkout left on the Stripe page, with an email that already has a ticket, gives that browser "Incomplete Order" and no access to the ticket, also with ?guest_restored=1 | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |
 | REG-203 (ENG-1297, part): a deleted ticket is no longer offered | eph/f4-payments | ✅ |
 | TC-F4-05 (ENG-2989): unpaid invoice orders don't reserve stock by design, so a Quantity 1 ticket can be bought again by invoice | eph/f4-payments | ✅ (EPH_PURCHASES_COMPLETE=1) |
@@ -138,7 +139,6 @@ fails with "steps not recorded yet", so it gets written against the real screens
 | TC-F10-04 (written in full) | eph/f10-control-panel | the import queue isn't processing |
 | REG-221 | eph/feedback-profiles | spreadsheet exports come back empty on eph (blocker #3 in ENG-2832); runs on the live event |
 | REG-223 | eph/feedback-profiles | sponsor levels are 8 fixed slots that can only be renamed, also on Ultra (checked 2026-11-25): how a level was created and deleted in production (2026-11-03) is to confirm |
-| REG-205 / REG-006, attendee side (steps recorded) | eph/f4-payments | fixme: for a logged-in attendee the steps repeat the registration form, so "Pay by Invoice" needs two clicks (found on the QA eph 2026-12-21); paying by card is manual |
 | REG-001 / TC-F4-01 | eph/f4-payments | 👤 fixme: the card payment goes through Stripe Checkout (invisible hCaptcha) and the order email isn't readable on eph; checked by hand on the QA eph 2026-12-21 |
 | REG-002/003 / TC-F4-02, TC-F4-09 | eph/f4-payments | 👤 fixme: Manage Tickets comes only as a link in the order email, and there is no email on eph |
 | TC-F4-07 (declined card) | eph/f4-payments | fixme: paying goes through Stripe Checkout, which loads an invisible hCaptcha |

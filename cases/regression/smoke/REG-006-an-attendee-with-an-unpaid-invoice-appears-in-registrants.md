@@ -7,7 +7,7 @@ priority: High
 base_case: TC-F4-06
 bugs: [ENG-1059]
 last_run: passed
-automation: 🟡 placeholder — `tests/eph/f4-payments.spec.ts` (skips until eph has Stripe test mode, ENG-2832)
+automation: ✅ automated — `tests/eph/f4-payments.spec.ts` (needs EPH_PURCHASES_COMPLETE=1)
 ---
 
 # REG-006 — An attendee with an unpaid invoice appears in registrants
@@ -22,7 +22,7 @@ Prevents the return of: ENG-1059
 
 ## Automation
 
-🟡 placeholder — `tests/eph/f4-payments.spec.ts` (skips until eph has Stripe test mode, ENG-2832)
+✅ automated — `tests/eph/f4-payments.spec.ts` (needs EPH_PURCHASES_COMPLETE=1)
 
 ## Last run
 

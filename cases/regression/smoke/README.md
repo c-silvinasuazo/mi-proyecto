@@ -7,7 +7,7 @@
 | [REG-003](REG-003-a-guest-can-transfer-a-purchased-ticket.md) | A guest can transfer a purchased ticket | High | passed | 🟡 placeholder |
 | [REG-004](REG-004-ticket-sales-start-and-end-dates-are-saved-and-respected.md) | Ticket sales start and end dates are saved and respected | High | passed | 🟡 placeholder |
 | [REG-005](REG-005-ticket-warnings-show-and-long-messages-scroll.md) | Ticket warnings show and long messages scroll | High | passed | 🟡 placeholder |
-| [REG-006](REG-006-an-attendee-with-an-unpaid-invoice-appears-in-registrants.md) | An attendee with an unpaid invoice appears in registrants | High | passed | 🟡 placeholder |
+| [REG-006](REG-006-an-attendee-with-an-unpaid-invoice-appears-in-registrants.md) | An attendee with an unpaid invoice appears in registrants | High | passed | ✅ automated |
 | [REG-007](REG-007-hidden-fields-on-the-editor-purchase-form-are-escaped.md) | Hidden fields on the editor purchase form are escaped | High | passed | ✅ automated |
 | [REG-008](REG-008-login-accepts-email-as-well-as-username.md) | Login accepts email as well as username | High | passed | ✅ automated |
 | [REG-009](REG-009-google-sso-on-web-logs-in-with-the-right-avatar.md) | Google SSO on web logs in with the right avatar | High | passed | 👤 manual |

@@ -358,15 +358,12 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
   // REG-205 / REG-006 (ENG-232, ENG-291, ENG-1059): the attendee account logs in, registers and pays by invoice. Their
   // profile on the event then says they have the ticket, and they show under Registrants with the invoice still unpaid.
   // Before and after, the attendee is removed from the event, which takes their registration and tickets with it.
+  // payByInvoice clicks "Pay by Invoice" once, so this also covers ENG-2983 (the form was listed twice in the steps).
   test('REG-205 / REG-006: an attendee who buys by invoice is a registrant and sees the ticket in their profile', async ({ page, newPage, baseURL }) => {
     test.slow();
     await requireTicketPayments(page);
     requireCompletedPurchases();
     await requireGuestInvoiceCheckout(page);
-    // Found on the QA eph on 2026-12-21: for a logged-in attendee the picker's steps list the registration form twice
-    // (TICKET_PICKER, REGISTRATION_FORM, REGISTRATION_FORM, INVOICE_INFO_FORM), so the first "Pay by Invoice" only
-    // moves to the second copy of the form and seems to do nothing. Remove this line once it's fixed.
-    test.fixme(true, 'Pay by Invoice needs two clicks on the registration form: the steps repeat the form (2026-12-21)');
     await removeAttendee(page);
     try {
       const attendee = await newPage({ baseURL, storageState: LOGGED_OUT });
@@ -382,7 +379,8 @@ test.describe('F4 ticket payments (needs the eph payments event)', () => {
 
       await attendee.goto(`/${requireEnv('EPH_ATTENDEE_USERNAME')}`);
       await expect(attendee.getByText(/You have one ticket/), 'The profile should say the attendee has the ticket (REG-205)').toBeVisible();
-      await expect(attendee.getByText(DAY_PASS).first(), 'and name it').toBeVisible();
+      // By role: the closed ticket picker is on the page too, with the same name in it but hidden.
+      await expect(attendee.getByRole('strong').filter({ hasText: DAY_PASS }), 'and name it').toBeVisible();
       expect(await registrantId(page), 'An attendee with an unpaid invoice should be under Registrants (REG-006)').not.toBeNull();
     } finally {
       await removeAttendee(page);

@@ -143,7 +143,8 @@ fails with "steps not recorded yet", so it gets written against the real screens
 | REG-002/003 / TC-F4-02, TC-F4-09 | eph/f4-payments | 👤 fixme: Manage Tickets comes only as a link in the order email, and there is no email on eph |
 | TC-F4-07 (declined card) | eph/f4-payments | fixme: paying goes through Stripe Checkout, which loads an invisible hCaptcha |
 | ENG-2884 / TC-F4-18 (steps not recorded yet) | eph/eng-2884-vat | a second event with Stripe and another rate (EPH_PAYMENTS2_URL) |
-| ENG-2884 / TC-F4-19, 24 | eph/eng-2884-vat | 👤 fixme: the order and the invoice are read in the Stripe Dashboard of the event's connected account, which needs its Stripe login |
+| ENG-2884 / TC-F4-19 | eph/eng-2884-vat | 👤 fixme: the order is read in the Stripe Dashboard of the event's connected account, which needs its Stripe login |
+| ENG-2884 / TC-F4-24 | eph/eng-2884-vat | 👤 fixme. Manual for now: checked on the public invoice (no Stripe login), Dec 22; can be automated. |
 | ENG-2884 / TC-F4-20, 23 | eph/eng-2884-vat | fixme. 20: CA/UK/AU/US rates in the event's Stripe account (needs its login); 23: expected result not defined (exploratory, M11) |
 | ENG-2884 / TC-F4-22 (M10: new PHP with the old payment binary) | eph/eng-2884-vat | always: needs eph deployed with the old binary, stays manual |
 

@@ -36,7 +36,8 @@ export async function eventDates(page: Page) {
 // Moves the event's dates (Settings -> Event Details -> Edit), keeping its name. Works even after the event has ended.
 export async function setEventDates(page: Page, first: string, last: string) {
   const settings = await page.request.get('/editor/settings');
-  const name = (await settings.text()).match(/id="event-name"[^>]*value="([^"]*)"/)?.[1];
+  // The name as Settings shows it: the Edit form, with its name field, is gone once the event has ended.
+  const name = (await settings.text()).match(/id="dates-event-name">([^<]*)</)?.[1].trim();
   expect(name, 'Could not read the event\'s name in Settings').toBeTruthy();
   const decoded = name!.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   const response = await retryRequest(() => page.request.post('/editor/settings/ajax', {
@@ -79,12 +80,15 @@ export async function eventUtcOffset(page: Page) {
   return name === 'GMT' ? '+00:00' : name.replace('GMT', '');
 }
 
-// The day after a YYYY-MM-DD day.
-export function nextDay(day: string) {
+// The day a number of days after a YYYY-MM-DD day.
+export function addDays(day: string, days: number) {
   const date = new Date(`${day}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+
+// The day after a YYYY-MM-DD day.
+export const nextDay = (day: string) => addDays(day, 1);
 
 // Picks a time from one of the editor's timepicker dropdowns (24-hour, every 15 minutes, for example "11:00"),
 // the way a planner does. Typing into the field races with the form's own default end time.

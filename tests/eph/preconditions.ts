@@ -1,6 +1,6 @@
 import { test, Page, Browser } from '@playwright/test';
 import { solidPng } from './people';
-import { eventClock, eventDates, eventFirstDay, setEventDates } from './sessions';
+import { addDays, eventClock, eventDates, eventFirstDay, setEventDates } from './sessions';
 
 // Checks for what some cases need on the eph event and don't have yet. A test that needs one calls it first: while the
 // precondition is missing it skips with the reason (shown in the report); once it's met, the test fails with "steps
@@ -79,16 +79,30 @@ export async function requireLiveEvent(page: Page) {
 async function keepLiveEventRunning(page: Page) {
   if (liveEventMoved) return;
   const { day } = await eventClock(page);
-  const last = new Date(`${day}T12:00:00Z`);
-  last.setUTCDate(last.getUTCDate() + LIVE_EVENT_DAYS);
-  await setEventDates(page, day, last.toISOString().slice(0, 10));
+  await setEventDates(page, day, addDays(day, LIVE_EVENT_DAYS));
   liveEventMoved = true;
+}
+
+// The capacity event has to end in the future: once it has ended, Sched hides the LIMITED, FULL and WAITLISTED labels.
+// Saving a session also moves the event's dates to it, so one session created by hand in
+// the past ends the event: that failed the run of 2026-12-25. When it starts in less than CAPACITY_EVENT_MARGIN days,
+// or has ended, it's moved to a single day CAPACITY_EVENT_DAYS from today.
+const CAPACITY_EVENT_MARGIN = 7;
+const CAPACITY_EVENT_DAYS = 60;
+
+async function keepCapacityEventUpcoming(page: Page) {
+  const { day } = await eventClock(page);
+  const { first } = await eventDates(page);
+  if (first >= addDays(day, CAPACITY_EVENT_MARGIN)) return;
+  const next = addDays(day, CAPACITY_EVENT_DAYS);
+  await setEventDates(page, next, next);
 }
 
 export async function requireCapacityEvent(page: Page) {
   test.skip(!capacityUrl, 'Needs an eph event with session capacity and the waitlist on: set EPH_CAPACITY_URL (see .env.example)');
   requireAccount('ATTENDEE');
   requireAccount('SPEAKER');
+  await keepCapacityEventUpcoming(page);
   await page.goto('/editor/settings');
   test.skip(!(await page.locator('#enable_waitlist').isChecked()), 'The waitlist is off on the capacity event (Settings -> Waitlist Settings -> Enable waitlist, then Save)');
 }

@@ -21,6 +21,22 @@ export async function requireRegistration(page: Page) {
   test.skip(!on, 'Registration is not on for this event: give the registration form an intro text and turn on "Enable Sched Registration"');
 }
 
+// The capacity, registration, payments and PD events have to stay in the future. Once an event has ended, Sched hides its
+// LIMITED, FULL and WAITLISTED labels and stops offering tickets (checked on eph 2026-12-28), and the PD Hours page says
+// credits are calculated when the event ends (not tried: it can't be undone). Saving a session also moves the event's
+// dates to it, so one session created by hand in the past ends the event: that failed the run of 2026-12-25. An event
+// that starts in less than UPCOMING_MARGIN days, or has ended, is moved to a single day UPCOMING_DAYS from today.
+const UPCOMING_MARGIN = 7;
+const UPCOMING_DAYS = 60;
+
+async function keepEventUpcoming(page: Page) {
+  const { day } = await eventClock(page);
+  const { first } = await eventDates(page);
+  if (first >= addDays(day, UPCOMING_MARGIN)) return;
+  const next = addDays(day, UPCOMING_DAYS);
+  await setEventDates(page, next, next);
+}
+
 // Session capacity and the waitlist (F6) and secret sessions (F9) run on an eph event of their own on Ultra,
 // EPH_CAPACITY_URL: on demofriends' plan a session's capacity isn't enforced and secret sessions are locked, and on the
 // payments event attendees need a ticket before they can join a session. A spec that uses it calls
@@ -37,6 +53,7 @@ export const registrationEvent = registrationUrl ? { baseURL: registrationUrl, s
 export async function requireRegistrationEvent(page: Page) {
   test.skip(!registrationUrl, 'Needs an eph event with the QA registration form: set EPH_REGISTRATION_URL (see .env.example)');
   requireAccount('ATTENDEE');
+  await keepEventUpcoming(page);
   await requireRegistration(page);
 }
 
@@ -48,6 +65,7 @@ export const pdEvent = pdUrl ? { baseURL: pdUrl, storageState: '.auth/eph-pd.jso
 
 export async function requirePdEvent(page: Page) {
   test.skip(!pdUrl, 'Needs an eph event with PD Hours set up: set EPH_PD_URL (see .env.example)');
+  await keepEventUpcoming(page);
   await requirePdHours(page);
   await page.goto('/editor/ce-compliance/sessions/');
   const setUp = await page.getByText('Set session eligibility and credit values').count();
@@ -83,26 +101,11 @@ async function keepLiveEventRunning(page: Page) {
   liveEventMoved = true;
 }
 
-// The capacity event has to end in the future: once it has ended, Sched hides the LIMITED, FULL and WAITLISTED labels.
-// Saving a session also moves the event's dates to it, so one session created by hand in
-// the past ends the event: that failed the run of 2026-12-25. When it starts in less than CAPACITY_EVENT_MARGIN days,
-// or has ended, it's moved to a single day CAPACITY_EVENT_DAYS from today.
-const CAPACITY_EVENT_MARGIN = 7;
-const CAPACITY_EVENT_DAYS = 60;
-
-async function keepCapacityEventUpcoming(page: Page) {
-  const { day } = await eventClock(page);
-  const { first } = await eventDates(page);
-  if (first >= addDays(day, CAPACITY_EVENT_MARGIN)) return;
-  const next = addDays(day, CAPACITY_EVENT_DAYS);
-  await setEventDates(page, next, next);
-}
-
 export async function requireCapacityEvent(page: Page) {
   test.skip(!capacityUrl, 'Needs an eph event with session capacity and the waitlist on: set EPH_CAPACITY_URL (see .env.example)');
   requireAccount('ATTENDEE');
   requireAccount('SPEAKER');
-  await keepCapacityEventUpcoming(page);
+  await keepEventUpcoming(page);
   await page.goto('/editor/settings');
   test.skip(!(await page.locator('#enable_waitlist').isChecked()), 'The waitlist is off on the capacity event (Settings -> Waitlist Settings -> Enable waitlist, then Save)');
 }
@@ -121,6 +124,7 @@ export const paymentsEvent = paymentsUrl ? { baseURL: paymentsUrl, storageState:
 // "steps not recorded yet" so it gets recorded.
 export async function requireTicketPayments(page: Page) {
   test.skip(!paymentsUrl, 'Needs an eph event that can sell tickets: set EPH_PAYMENTS_URL (see .env.example)');
+  await keepEventUpcoming(page);
   await page.goto('/editor/registration/payments');
   const onPayments = new URL(page.url()).pathname.startsWith('/editor/registration/payments');
   test.skip(!onPayments, 'Registration -> Payments opens the editor instead: the payments event has no registration');
